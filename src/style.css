@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+
+/* Cores definidas na especificação */
+@theme {
+  --color-fundo: #0a0c14;
+  --color-cartao: #161b2e;
+  --color-painel: #1e2540;
+  --color-laranja: #ff6b00;
+  --color-verde: #50c878;
+  --color-azul: #4a9eff;
+  --color-vermelho: #ff5050;
+  --color-texto: #e8eaf2;
+  --color-suave: #8b93b0;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    @apply bg-fundo text-texto antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px; /* evita zoom automático no iPhone */
+  }
+}
+
+/* Classes do app (Tailwind 4: @utility permite combinar e usar variantes) */
+@utility cartao {
+  @apply rounded-2xl bg-cartao p-4;
+}
+@utility rotulo {
+  @apply mb-1 block text-sm text-suave;
+}
+@utility campo {
+  @apply w-full rounded-xl border border-white/10 bg-painel px-3 py-3 text-texto outline-none placeholder:text-suave/60 focus:border-laranja;
+}
+@utility botao {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold transition active:scale-[0.98] disabled:opacity-50;
+}
+@utility botao-primario {
+  @apply botao bg-laranja text-white;
+}
+@utility botao-secundario {
+  @apply botao bg-painel text-texto;
+}
+@utility botao-perigo {
+  @apply botao bg-vermelho/15 text-vermelho;
+}
+@utility titulo-pagina {
+  @apply text-xl font-bold;
+}

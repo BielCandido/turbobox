@@ -1,0 +1,84 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const router = useRouter()
+
+const login = ref('')
+const senha = ref('')
+const mostrarSenha = ref(false)
+const enviando = ref(false)
+const erro = ref('')
+
+async function entrar() {
+  erro.value = ''
+  if (!login.value.trim() || !senha.value) {
+    erro.value = 'Preencha login e senha.'
+    return
+  }
+  enviando.value = true
+  try {
+    await auth.entrar(login.value, senha.value)
+    router.replace(auth.ehAdmin ? { name: 'admin-inicio' } : { name: 'entregador-extrato' })
+  } catch (e) {
+    erro.value = (e as Error).message
+  } finally {
+    enviando.value = false
+  }
+}
+</script>
+
+<template>
+  <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center p-6">
+    <div class="mb-8 flex flex-col items-center text-center">
+      <img src="/logo.svg" alt="" class="mb-4 h-20 w-20" />
+      <h1 class="text-2xl font-bold">TurboBox</h1>
+      <p class="text-suave">Controle de pacotes e entregas</p>
+    </div>
+
+    <form class="space-y-4" @submit.prevent="entrar">
+      <div>
+        <label class="rotulo" for="login">Login</label>
+        <input
+          id="login"
+          v-model="login"
+          class="campo"
+          autocomplete="username"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          placeholder="ex.: joao"
+        />
+      </div>
+      <div>
+        <label class="rotulo" for="senha">Senha</label>
+        <div class="relative">
+          <input
+            id="senha"
+            v-model="senha"
+            class="campo pr-20"
+            :type="mostrarSenha ? 'text' : 'password'"
+            autocomplete="current-password"
+          />
+          <button
+            type="button"
+            class="absolute inset-y-0 right-0 px-3 text-sm text-suave"
+            @click="mostrarSenha = !mostrarSenha"
+          >
+            {{ mostrarSenha ? 'Ocultar' : 'Mostrar' }}
+          </button>
+        </div>
+      </div>
+
+      <p v-if="erro" class="rounded-xl bg-vermelho/15 px-3 py-2 text-sm text-vermelho">{{ erro }}</p>
+
+      <button class="botao-primario w-full" :disabled="enviando">
+        {{ enviando ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+
+    <p class="mt-8 text-center text-xs text-suave">Esqueceu a senha? Peça ao administrador para redefinir.</p>
+  </main>
+</template>
