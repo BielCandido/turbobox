@@ -4,10 +4,19 @@ Passo a passo para ligar o app a um projeto Supabase gratuito.
 
 ## 1. Criar o projeto
 
-1. Em [supabase.com/dashboard](https://supabase.com/dashboard), clique em **New project**.
-2. Nome: `turbobox`. Região: **South America (São Paulo)**.
-3. Crie uma senha do banco e **guarde num lugar seguro** (gerenciador de senhas).
-4. Aguarde o projeto ficar pronto (1–2 minutos).
+1. Em [supabase.com/dashboard](https://supabase.com/dashboard), na primeira vez aparece
+   **Create an organization**. Clique em **New organization**:
+   - Name: `TurboBox`
+   - Type: **Personal**
+   - Plan: **Free - $0/month**
+   - Clique em **Create organization**.
+2. Em seguida, clique em **New project** (ou ele abre direto):
+   - Organization: `TurboBox`
+   - Project name: `turbobox`
+   - Database password: clique em **Generate a password** e **guarde num lugar seguro** (gerenciador de senhas).
+   - Region: **South America (São Paulo)**
+   - Clique em **Create new project**.
+3. Aguarde o projeto ficar pronto (1–2 minutos).
 
 ## 2. Criar as tabelas e regras de segurança
 
