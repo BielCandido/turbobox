@@ -26,6 +26,7 @@ Passo a passo para ligar o app a um projeto Supabase gratuito.
 4. Repita com cada arquivo novo da pasta `supabase/migrations`, **em ordem** (pelo nome),
    uma query de cada vez:
    - `20261201000001_pacotes.sql`: pacotes, bipagem, entradas, saídas, retornos e devoluções.
+   - `20261202000001_financeiro.sql`: recebido/pago, quinzenas, fechamento do dia e desfazer lançamento.
 
 Cada arquivo só pode ser rodado **uma vez**. Se rodar de novo, aparece um erro dizendo que
 a tabela já existe; nesse caso nada foi alterado e pode seguir.

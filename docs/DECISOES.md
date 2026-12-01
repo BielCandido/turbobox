@@ -53,6 +53,27 @@ Cuidados do plano gratuito:
 - Pacote com entregador conta como entregue. "Em rota hoje" são os que saíram hoje e
   não retornaram.
 
+## Financeiro e fechamentos (01/12/2026)
+
+- **A receber da empresa** = pacotes dela entregues no período × valor da empresa
+  congelado na entrada. **A pagar ao entregador** = pacotes entregues por ele no período ×
+  valor dele congelado na saída. O dia que conta é o da **saída**.
+- **Baixas**: cada "marcar como recebido/pago" é uma baixa da quinzena, com valor e data.
+  Pode haver mais de uma (pagamento parcial). Pendente = total − baixas. "Desfazer" exclui
+  a baixa só logicamente; nada é apagado.
+- **Fechamento do dia**: bloqueia criar e desfazer lançamentos com aquela data, e também
+  o retorno de pacotes que saíram naquele dia.
+- **Fechamento da quinzena** é individual (por empresa ou por entregador) e bloqueia só os
+  lançamentos que mexem com ela ou com ele naquele período. Uma saída mexe com o entregador
+  e com as empresas dos pacotes.
+- Marcar recebido/pago funciona mesmo com o período fechado, como na especificação.
+- **Desfazer lançamento** (tela Dias) devolve os pacotes para onde estavam. Só é permitido
+  se eles não andaram depois. Por exemplo, para desfazer uma saída com pacotes já
+  retornados, é preciso desfazer o retorno primeiro. O lançamento fica guardado como excluído.
+- **Relatório da quinzena** sai em texto pronto para o WhatsApp. Se a empresa ou o
+  entregador tiver telefone cadastrado, o botão já abre a conversa com ele.
+- Ainda não há **edição** de lançamento: para corrigir, desfaz e bipa de novo.
+
 ## Perfis
 
 - Administrador e entregadores com login próprio **desde a primeira versão**.

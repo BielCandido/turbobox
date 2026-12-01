@@ -47,7 +47,7 @@ docs/          especificação e decisões do projeto
 ## Andamento
 
 - [x] Etapa 1 — Base: login, perfis, regras de acesso, cadastros
-- [ ] Etapa 2 — Operação: bipagem de entrada, saída, retorno, devolução; estoque
-      (código pronto e testado localmente; falta aplicar a migração no Supabase e testar com pacotes reais)
+- [x] Etapa 2 — Operação: bipagem de entrada, saída, retorno, devolução; estoque
 - [ ] Etapa 3 — Financeiro: cálculos, baixas, relatórios, fechamentos
+      (código pronto e testado localmente; falta aplicar a migração no Supabase e testar)
 - [ ] Etapa 4 — Acabamento: offline, exportação, backup, testes com entregadores

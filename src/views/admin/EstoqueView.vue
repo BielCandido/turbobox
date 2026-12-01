@@ -51,6 +51,7 @@ async function carregar() {
       .from('lotes')
       .select('id, tipo, quantidade, criado_em, empresas(nome), entregadores(nome)')
       .eq('data', dia)
+      .is('excluido_em', null)
       .order('criado_em', { ascending: false })
       .limit(15),
   ])

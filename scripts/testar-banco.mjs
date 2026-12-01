@@ -102,5 +102,104 @@ r = await como(ADM, `select * from situacao_pacotes($1)`, [['B0041']]); ok(r.lin
 // Repetidos na mesma lista contam uma vez
 r = await como(ADM, `select limpar_codigos($1) c`, [[' x ', 'y', 'x', '', null]]); ok(JSON.stringify(r.linhas[0].c) === '["x","y"]', 'limpa espaços, vazios e repetidos ' + JSON.stringify(r.linhas?.[0]))
 
+// =====================================================================
+console.log('\n--- Etapa 3: financeiro e fechamentos ---')
+const val = (x) => Number(x)
+const dataStr = (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10))
+
+r = await como(ADM, `select inicio_quinzena('2026-12-20') a, fim_quinzena('2026-12-16') b, fim_quinzena('2026-02-01') c, fim_quinzena('2026-02-16') d, inicio_quinzena('2026-12-15') e`)
+const q = r.linhas[0]
+ok(dataStr(q.a) === '2026-12-16' && dataStr(q.b) === '2026-12-31' && dataStr(q.c) === '2026-02-15' && dataStr(q.d) === '2026-02-28' && dataStr(q.e) === '2026-12-01', 'quinzenas: 1 a 15 e 16 ao fim do mês ' + JSON.stringify(q))
+
+// Cenário em novembro: empresa C (R$ 3,00) e entregador Z (R$ 2,00)
+await db.exec(`insert into empresas (nome, valor_por_pacote) values ('C', 3.00)`)
+const C = cod('C', 10)
+r = await como(ADM, `select registrar_entrada(3, '2026-11-02', $1)`, [C]); ok(!r.erro, 'entrada de 10 da empresa C em 02/11 ' + (r.erro ?? ''))
+r = await como(ADM, `select registrar_saida(2, '2026-11-03', $1) id`, [C]); ok(!r.erro, 'saída de 10 para Z em 03/11 ' + (r.erro ?? ''))
+const loteSaidaZ = r.linhas?.[0].id
+r = await como(ADM, `select registrar_retorno($1, 2) id`, [C.slice(8)]); ok(!r.erro, 'retorno de 2 do Z ' + (r.erro ?? ''))
+const loteRetornoZ = r.linhas?.[0].id
+
+r = await como(ADM, `select * from resumo_quinzena('2026-11-05')`)
+const rc = r.linhas?.find((x) => x.tipo === 'empresa' && x.nome === 'C')
+const rz = r.linhas?.find((x) => x.tipo === 'entregador' && x.nome === 'Z')
+ok(val(rc?.entregues) === 8 && val(rc?.total) === 24, `quinzena: empresa C com 8 entregues = R$ 24 (deu ${rc?.entregues}, ${rc?.total})`)
+ok(val(rz?.entregues) === 8 && val(rz?.total) === 16, `quinzena: Z com 8 entregues = R$ 16 (deu ${rz?.entregues}, ${rz?.total})`)
+ok(!r.linhas?.some((x) => x.nome === 'A'), 'quinzena de novembro não mistura entregas de dezembro')
+
+// Baixas
+r = await como(ADM, `insert into baixas (tipo, referencia_id, periodo_inicio, valor) values ('receber', 3, '2026-11-01', 10) returning id`); ok(!r.erro, 'admin marca R$ 10 recebido da empresa C ' + (r.erro ?? ''))
+const baixaC = r.linhas?.[0].id
+r = await como(ADM, `select pendente, baixado from resumo_quinzena('2026-11-01') where tipo='empresa' and nome='C'`)
+ok(val(r.linhas[0].pendente) === 14 && val(r.linhas[0].baixado) === 10, 'pendente da empresa C = R$ 14 depois de receber R$ 10')
+r = await como(ADM, `insert into baixas (tipo, referencia_id, periodo_inicio, valor) values ('pagar', 2, '2026-11-01', 16)`); ok(!r.erro, 'admin marca R$ 16 pago ao Z')
+r = await como(Z, `select tipo, valor from baixas`); ok(r.linhas?.length === 1 && r.linhas[0].tipo === 'pagar', 'Z vê só o próprio pagamento, não o recebido da empresa')
+r = await como(W, `select count(*)::int n from baixas`); ok(r.linhas?.[0].n === 0, 'W não vê pagamentos do Z')
+r = await como(Z, `insert into baixas (tipo, referencia_id, periodo_inicio, valor) values ('pagar', 2, '2026-11-01', 999)`); ok(!!r.erro, 'entregador não registra pagamento para si')
+r = await como(ADM, `update baixas set excluido_em = now() where id = $1`, [baixaC]); ok(!r.erro, 'desfazer baixa (exclusão lógica)')
+r = await como(ADM, `select pendente from resumo_quinzena('2026-11-01') where tipo='empresa' and nome='C'`); ok(val(r.linhas[0].pendente) === 24, 'depois de desfazer, volta a R$ 24 pendente')
+r = await como(ADM, `delete from baixas where id = $1`, [baixaC]); ok(!!r.erro, 'baixa não é apagada de vez')
+
+// Relatório dia a dia
+r = await como(Z, `select * from relatorio_quinzena('entregador', 2, '2026-11-01')`)
+ok(r.linhas?.length === 1 && val(r.linhas[0].saiu) === 10 && val(r.linhas[0].retornou) === 2 && val(r.linhas[0].valor) === 16, 'Z vê o próprio relatório: saiu 10, retornou 2, R$ 16')
+r = await como(Z, `select * from relatorio_quinzena('entregador', 1, '2026-11-01')`); ok(/Acesso negado/.test(r.erro), 'Z não vê o relatório do W')
+r = await como(Z, `select * from relatorio_quinzena('empresa', 3, '2026-11-01')`); ok(/Acesso negado/.test(r.erro), 'entregador não vê relatório de empresa')
+r = await como(ADM, `select * from relatorio_quinzena('empresa', 3, '2026-11-01')`); ok(val(r.linhas?.[0].valor) === 24, 'relatório da empresa C: R$ 24')
+
+// Fechamento do dia
+r = await como(ADM, `select fechar_dia('2026-11-03')`); ok(!r.erro, 'fecha o dia 03/11')
+await db.exec(`insert into empresas (nome, valor_por_pacote) values ('D', 1.00)`)
+r = await como(ADM, `select registrar_entrada(4, '2026-11-03', $1)`, [['D1']]); ok(/dia 03\/11 está fechado/.test(r.erro), 'dia fechado recusa entrada nova ' + (r.erro ?? ''))
+r = await como(ADM, `select desfazer_lote($1)`, [loteRetornoZ]); ok(/está fechado/.test(r.erro), 'dia fechado impede desfazer retorno daquele dia')
+r = await como(ADM, `select registrar_retorno($1, 2)`, [['C0001']]); ok(/está fechado/.test(r.erro), 'dia fechado impede retorno de pacote que saiu nele')
+r = await como(ADM, `insert into baixas (tipo, referencia_id, periodo_inicio, valor) values ('receber', 3, '2026-11-01', 24)`); ok(!r.erro, 'baixa funciona mesmo com o dia fechado')
+r = await como(W, `select fechar_dia('2026-11-04')`); ok(/Somente o administrador/.test(r.erro), 'entregador não fecha dia')
+r = await como(ADM, `select fechar_dia('2026-11-03', false)`); ok(!r.erro, 'reabre o dia 03/11')
+r = await como(ADM, `select registrar_entrada(4, '2026-11-03', $1)`, [['D1']]); ok(!r.erro, 'dia reaberto aceita lançamento ' + (r.erro ?? ''))
+
+// Fechamento da quinzena (individual)
+r = await como(ADM, `select fechar_quinzena('empresa', 3, '2026-11-07')`); ok(!r.erro, 'fecha a 1ª quinzena de novembro da empresa C')
+r = await como(ADM, `select registrar_entrada(3, '2026-11-10', $1)`, [['C0099']]); ok(/Quinzena fechada: empresa C/.test(r.erro), 'quinzena fechada da C recusa entrada da C ' + (r.erro ?? ''))
+r = await como(ADM, `select registrar_entrada(4, '2026-11-10', $1)`, [['D2']]); ok(!r.erro, 'quinzena da C fechada não trava a empresa D ' + (r.erro ?? ''))
+r = await como(ADM, `select registrar_entrada(3, '2026-11-20', $1)`, [['C0098']]); ok(!r.erro, 'a 2ª quinzena da C continua aberta ' + (r.erro ?? ''))
+r = await como(ADM, `select registrar_retorno($1, 2)`, [['C0001']]); ok(/Quinzena fechada: empresa C/.test(r.erro), 'retorno de pacote da C saído na quinzena fechada é recusado')
+r = await como(ADM, `select fechada from resumo_quinzena('2026-11-01') where tipo='empresa' and nome='C'`); ok(r.linhas?.[0].fechada === true, 'resumo mostra a quinzena da C como fechada')
+r = await como(ADM, `select fechar_quinzena('entregador', 2, '2026-11-01')`); ok(!r.erro, 'fecha a quinzena do Z')
+r = await como(ADM, `select registrar_saida(2, '2026-11-12', $1)`, [['D2']]); ok(/entregador Z/.test(r.erro), 'quinzena fechada do Z recusa saída para ele ' + (r.erro ?? ''))
+r = await como(ADM, `select registrar_saida(1, '2026-11-12', $1)`, [['D2']]); ok(!r.erro, 'saída para o W no mesmo dia continua livre ' + (r.erro ?? ''))
+await como(ADM, `select fechar_quinzena('empresa', 3, '2026-11-01', false), fechar_quinzena('entregador', 2, '2026-11-01', false)`)
+r = await como(ADM, `select registrar_entrada(3, '2026-11-10', $1)`, [['C0099']]); ok(!r.erro, 'quinzena reaberta aceita lançamento ' + (r.erro ?? ''))
+
+// Desfazer lançamentos
+r = await como(ADM, `select desfazer_lote($1)`, [loteSaidaZ]); ok(/já retornaram/.test(r.erro), 'não desfaz saída com pacotes já retornados')
+r = await como(ADM, `select desfazer_lote($1)`, [loteRetornoZ]); ok(!r.erro, 'desfaz o retorno ' + (r.erro ?? ''))
+r = await como(ADM, `select count(*)::int n from pacotes where codigo = any($1) and situacao = 'com_entregador'`, [C.slice(8)]); ok(r.linhas[0].n === 2, 'pacotes do retorno desfeito voltam para o entregador')
+r = await como(ADM, `select desfazer_lote($1)`, [loteSaidaZ]); ok(!r.erro, 'agora desfaz a saída ' + (r.erro ?? ''))
+r = await como(ADM, `select count(*)::int n from pacotes where codigo = any($1) and situacao = 'estoque'`, [C]); ok(r.linhas[0].n === 10, 'os 10 pacotes da C voltam ao estoque')
+r = await como(ADM, `select count(*)::int n from saidas where lote_id = $1`, [loteSaidaZ]); ok(r.linhas[0].n === 0, 'saídas do lote desfeito somem do cálculo')
+r = await como(ADM, `select desfazer_lote($1)`, [loteSaidaZ]); ok(/já desfeito/.test(r.erro), 'não desfaz duas vezes')
+r = await como(ADM, `select id from lotes where tipo='entrada' and empresa_id=3 and data='2026-11-02'`)
+const loteEntradaC = r.linhas[0].id
+r = await como(ADM, `select registrar_saida(1, '2026-11-20', $1)`, [['C0001']])
+r = await como(ADM, `select desfazer_lote($1)`, [loteEntradaC]); ok(/já saíram/.test(r.erro), 'não desfaz entrada com pacote que já saiu')
+r = await como(ADM, `select registrar_entrada(4, '2026-11-21', $1) id`, [['E1', 'E2']])
+const loteE = r.linhas[0].id
+r = await como(ADM, `select desfazer_lote($1)`, [loteE]); ok(!r.erro, 'desfaz entrada sem movimento ' + (r.erro ?? ''))
+r = await como(ADM, `select count(*)::int n from pacotes where codigo in ('E1','E2')`); ok(r.linhas[0].n === 0, 'pacotes da entrada desfeita saem do estoque')
+r = await como(ADM, `select excluido_em is not null x from lotes where id = $1`, [loteE]); ok(r.linhas[0].x === true, 'o lançamento desfeito fica guardado como excluído')
+r = await como(ADM, `select registrar_devolucao(4, '2026-11-22', $1) id`, [['D1']])
+const loteDev = r.linhas[0].id
+r = await como(ADM, `select desfazer_lote($1)`, [loteDev]); ok(!r.erro, 'desfaz devolução ' + (r.erro ?? ''))
+r = await como(ADM, `select situacao from pacotes where codigo='D1'`); ok(r.linhas[0].situacao === 'estoque', 'pacote da devolução desfeita volta ao estoque')
+r = await como(W, `select desfazer_lote($1)`, [loteDev]); ok(/Somente o administrador/.test(r.erro), 'entregador não desfaz lançamento')
+
+// Totais e acesso
+r = await como(ADM, `select * from totais_gerais()`); ok(!r.erro && val(r.linhas[0].recebido) === 24 && val(r.linhas[0].pago) === 16, 'totais gerais somam recebido e pago ' + JSON.stringify(r.linhas?.[0] ?? r.erro))
+r = await como(W, `select * from totais_gerais()`); ok(/Somente o administrador/.test(r.erro), 'entregador não vê os totais gerais')
+r = await como(W, `select * from resumo_quinzena('2026-11-01')`); ok(/Somente o administrador/.test(r.erro), 'entregador não vê o resumo da quinzena')
+r = await como(W, `select count(*)::int n from entregas`); ok(r.linhas?.[0].n === 0, 'entregador não vê a visão de entregas (valor da empresa)')
+r = await como(null, `select count(*) from baixas`); ok(!!r.erro, 'visitante não vê baixas')
+
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTudo certo.')
 process.exit(falhas ? 1 : 0)

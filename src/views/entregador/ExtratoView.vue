@@ -20,18 +20,21 @@ interface Dia {
 const carregando = ref(true)
 const dias = ref<Dia[]>([])
 const pacotesHoje = ref<{ codigo: string; retornado: boolean }[]>([])
+const pago = ref(0)
 
 async function carregar() {
-  const [res, hj] = await Promise.all([
+  const [res, hj, bx] = await Promise.all([
     supabase.from('resumo_entregador_dia').select('data, saiu, retornou, entregues, valor').order('data', { ascending: false }),
     supabase.from('saidas').select('codigo, retornado_em').eq('data', hoje()).order('codigo'),
+    supabase.from('baixas').select('valor'),
   ])
   carregando.value = false
-  if (res.error || hj.error) return avisos.erro('Não foi possível carregar o extrato.')
+  if (res.error || hj.error || bx.error) return avisos.erro('Não foi possível carregar o extrato.')
   dias.value = (res.data ?? []).map((d) => ({ ...d, valor: Number(d.valor) }))
   pacotesHoje.value = (hj.data ?? []).map((s) => ({ codigo: s.codigo, retornado: !!s.retornado_em }))
+  pago.value = (bx.data ?? []).reduce((t, b) => t + Number(b.valor), 0)
 }
-useTempoReal(carregar, ['saidas'])
+useTempoReal(carregar, ['saidas', 'baixas'])
 
 const totais = computed(() => ({
   entregues: dias.value.reduce((t, d) => t + d.entregues, 0),
@@ -70,7 +73,16 @@ const verPacotes = ref(false)
         <p class="mt-1 text-2xl font-bold text-verde">{{ formatarMoeda(totais.ganho) }}</p>
       </div>
     </div>
-    <p class="px-1 text-xs text-suave">Pago e a receber aparecem quando o financeiro estiver pronto.</p>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="cartao">
+        <p class="text-sm text-suave">Já recebi</p>
+        <p class="mt-1 text-2xl font-bold">{{ formatarMoeda(pago) }}</p>
+      </div>
+      <div class="cartao">
+        <p class="text-sm text-suave">A receber</p>
+        <p class="mt-1 text-2xl font-bold text-laranja">{{ formatarMoeda(totais.ganho - pago) }}</p>
+      </div>
+    </div>
 
     <section class="space-y-2">
       <h2 class="px-1 text-sm font-semibold text-suave">Por dia</h2>
