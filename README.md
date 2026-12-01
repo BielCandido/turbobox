@@ -35,6 +35,7 @@ src/
 supabase/
   migrations/  SQL do banco (tabelas, RLS, funções)
   functions/   Edge Functions
+scripts/       testes automáticos (npm run testar:banco, npm run testar:etapa1)
 docs/          especificação e decisões do projeto
 ```
 
@@ -47,5 +48,6 @@ docs/          especificação e decisões do projeto
 
 - [x] Etapa 1 — Base: login, perfis, regras de acesso, cadastros
 - [ ] Etapa 2 — Operação: bipagem de entrada, saída, retorno, devolução; estoque
+      (código pronto e testado localmente; falta aplicar a migração no Supabase e testar com pacotes reais)
 - [ ] Etapa 3 — Financeiro: cálculos, baixas, relatórios, fechamentos
 - [ ] Etapa 4 — Acabamento: offline, exportação, backup, testes com entregadores

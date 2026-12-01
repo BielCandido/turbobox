@@ -33,6 +33,26 @@ Cuidados do plano gratuito:
 - Leitura por câmera do celular e por leitor Bluetooth/USB (o leitor funciona como teclado).
 - O app recusa código bipado duas vezes na mesma operação e avisa se o pacote já está com outro entregador.
 
+### Regras da bipagem (01/12/2026)
+
+- Cada confirmação de bipagem vira um **lote** (o "lançamento" da especificação), com data,
+  quantidade e quem registrou. É a base para a tela Dias e para os fechamentos.
+- **Saída** só aceita pacote que está no estoque. Pacote sem entrada bipada é recusado
+  ("falta bipar a entrada").
+- **Retorno pelo entregador**: só os próprios pacotes e só os que saíram no mesmo dia,
+  como na especificação. **O administrador** pode retornar qualquer pacote com entregador,
+  para corrigir erros.
+- **Devolução** só aceita pacote no estoque e da empresa escolhida.
+- Um código pode voltar a ser usado depois que o pacote foi entregue ou devolvido.
+- **Valores congelados**: o valor da empresa fica gravado no pacote na entrada, e o do
+  entregador fica gravado na saída. Mudar o preço no cadastro não altera o histórico.
+- Ninguém grava nas tabelas de pacotes direto. Tudo passa por funções no banco
+  (`registrar_entrada`, `registrar_saida`, `registrar_retorno`, `registrar_devolucao`),
+  que conferem as regras numa transação. O app confere cada bipe na hora só para avisar
+  antes; quem decide é o banco.
+- Pacote com entregador conta como entregue. "Em rota hoje" são os que saíram hoje e
+  não retornaram.
+
 ## Perfis
 
 - Administrador e entregadores com login próprio **desde a primeira versão**.

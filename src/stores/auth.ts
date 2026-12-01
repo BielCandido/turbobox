@@ -53,10 +53,20 @@ export const useAuthStore = defineStore('auth', () => {
       password: senha,
     })
     if (error) {
-      if (error.message.toLowerCase().includes('banned')) {
+      const msg = error.message.toLowerCase()
+      if (error.code === 'user_banned' || msg.includes('banned')) {
         throw new Error('Seu acesso está desativado. Fale com o administrador.')
       }
-      throw new Error('Login ou senha incorretos.')
+      if (error.code === 'invalid_credentials' || msg.includes('invalid login credentials')) {
+        throw new Error('Login ou senha incorretos.')
+      }
+      if (error.code === 'email_not_confirmed') {
+        throw new Error('Usuário ainda não confirmado. No painel do Supabase, confirme o usuário.')
+      }
+      if (error.status === 401 || msg.includes('api key')) {
+        throw new Error('App mal configurado: a chave do Supabase no .env.local é inválida.')
+      }
+      throw new Error('Não foi possível conectar. Verifique a internet e tente de novo.')
     }
     sessao.value = data.session
     await carregarPerfil()

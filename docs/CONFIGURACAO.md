@@ -23,6 +23,22 @@ Passo a passo para ligar o app a um projeto Supabase gratuito.
 1. No menu lateral, abra **SQL Editor** → **New query**.
 2. Cole todo o conteúdo de `supabase/migrations/20261129000001_base.sql`.
 3. Clique em **Run**. Deve aparecer "Success. No rows returned".
+4. Repita com cada arquivo novo da pasta `supabase/migrations`, **em ordem** (pelo nome),
+   uma query de cada vez:
+   - `20261201000001_pacotes.sql`: pacotes, bipagem, entradas, saídas, retornos e devoluções.
+
+Cada arquivo só pode ser rodado **uma vez**. Se rodar de novo, aparece um erro dizendo que
+a tabela já existe; nesse caso nada foi alterado e pode seguir.
+
+Antes de aplicar uma migração nova, dá para testá-la no seu computador, sem mexer no
+Supabase:
+
+```powershell
+npm run testar:banco
+```
+
+O teste cria um banco temporário na memória, aplica todas as migrações e confere as regras
+(estoque, entregues, valores e quem pode ver o quê). Tudo precisa sair com `OK`.
 
 ## 3. Bloquear cadastro aberto
 
@@ -34,20 +50,40 @@ Só o administrador cria usuários. Desligue o cadastro público:
 
 ## 4. Criar o administrador
 
+O administrador usa um **e-mail real** criado para o projeto (`turbobox.app7@gmail.com`).
+Assim dá para recuperar a senha por e-mail se ela for esquecida.
+
 1. **Authentication** → **Users** → **Add user** → **Create new user**.
-   - E-mail: `SEULOGIN@turbobox.app` (ex.: `tio@turbobox.app`). Não precisa ser um e-mail real.
-   - Senha: a senha do administrador.
+   - E-mail: `turbobox.app7@gmail.com`
+   - Senha: a senha do administrador (guarde num gerenciador de senhas).
    - Marque **Auto Confirm User**.
-2. No **SQL Editor**, rode (trocando login e nome):
+2. No **SQL Editor**, rode:
 
 ```sql
 insert into public.perfis (id, papel, nome, login)
-select id, 'admin', 'Nome do Tio', 'tio'
+select id, 'admin', 'TurboboxAdmin', 'administrador'
 from auth.users
-where email = 'tio@turbobox.app';
+where email = 'turbobox.app7@gmail.com';
 ```
 
-No app, ele entra digitando só `tio` no campo Login.
+   O editor sempre responde "Success. No rows returned" para `insert`. Para conferir se o
+   perfil foi criado, rode:
+
+```sql
+select p.nome, p.login, p.papel, u.email
+from public.perfis p
+join auth.users u on u.id = p.id;
+```
+
+   Deve aparecer uma linha com `admin`. Se não aparecer nada, o e-mail não bateu com o usuário do item 1.
+
+   - `nome`: aparece no topo do app.
+   - `login`: identificação interna do perfil.
+
+3. **No app, o administrador entra digitando o e-mail completo** (`turbobox.app7@gmail.com`) no campo Login.
+
+> Entregadores são diferentes: eles são criados pelo próprio app (tela Cadastros) e entram
+> digitando só o login curto (ex.: `joao`). O app completa com `@turbobox.app` por trás.
 
 ## 5. Publicar a função que cria os entregadores
 
@@ -60,16 +96,21 @@ No terminal, dentro da pasta do projeto:
 npx supabase login
 ```
 
-```powershell
-npx supabase link --project-ref SEU_PROJECT_REF
-```
+Ele abre o navegador e mostra um código de verificação; cole o código no terminal.
 
 ```powershell
-npx supabase functions deploy gerenciar-entregador
+npx supabase functions deploy gerenciar-entregador --remote=eeyzptkmxdtkswuogsmp
 ```
 
-O `SEU_PROJECT_REF` é o código que aparece na URL do painel:
-`supabase.com/dashboard/project/`**`abcdefghijkl`**.
+Confirme com **Yes**. O aviso "Docker is not running" pode ser ignorado.
+
+O `eeyzptkmxdtkswuogsmp` é o código do projeto, que aparece na URL do painel:
+`supabase.com/dashboard/project/`**`eeyzptkmxdtkswuogsmp`**.
+
+**Problemas comuns no Windows:**
+- `npx` não reconhecido: feche e abra o VS Code depois de instalar o Node.
+- "a execução de scripts foi desabilitada": use `npx.cmd` no lugar de `npx`, ou libere
+  scripts para o seu usuário com `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
 ## 6. Conectar o app
 

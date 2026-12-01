@@ -21,6 +21,12 @@ const router = createRouter({
       children: [
         { path: '', name: 'admin-inicio', component: () => import('@/views/admin/InicioView.vue'), meta: { titulo: 'Início' } },
         { path: 'estoque', name: 'admin-estoque', component: () => import('@/views/admin/EstoqueView.vue'), meta: { titulo: 'Estoque' } },
+        {
+          path: 'estoque/:tipo(entrada|saida|retorno|devolucao)',
+          name: 'admin-operacao',
+          component: () => import('@/views/admin/OperacaoView.vue'),
+          meta: { titulo: 'Bipagem' },
+        },
         { path: 'cadastros', name: 'admin-cadastros', component: () => import('@/views/admin/CadastrosView.vue'), meta: { titulo: 'Cadastros' } },
         { path: 'financeiro', name: 'admin-financeiro', component: () => import('@/views/admin/FinanceiroView.vue'), meta: { titulo: 'Financeiro' } },
         { path: 'dias', name: 'admin-dias', component: () => import('@/views/admin/DiasView.vue'), meta: { titulo: 'Dias' } },
