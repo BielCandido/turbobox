@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import Icone from '@/components/Icone.vue'
 import { formatarMoeda } from '@/lib/formato'
 import { diaSemana, hoje } from '@/lib/pacotes'
 import { supabase } from '@/lib/supabase'
@@ -45,55 +46,61 @@ const verPacotes = ref(false)
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="cartao">
-      <p class="text-sm text-suave">Com você hoje</p>
-      <p class="mt-1 text-3xl font-bold text-laranja">{{ carregando ? '…' : comigoHoje.length }} <span class="text-base font-normal text-suave">pacote{{ comigoHoje.length === 1 ? '' : 's' }}</span></p>
-      <button v-if="pacotesHoje.length" class="mt-2 text-sm text-azul underline" @click="verPacotes = !verPacotes">
-        {{ verPacotes ? 'Esconder códigos' : 'Ver códigos' }}
-      </button>
-      <ul v-if="verPacotes" class="mt-2 divide-y divide-white/5 rounded-xl bg-painel">
-        <li v-for="(p, i) in pacotesHoje" :key="i" class="flex justify-between px-3 py-2 font-mono text-sm">
-          <span :class="{ 'text-suave line-through': p.retornado }">{{ p.codigo }}</span>
-          <span v-if="p.retornado" class="font-sans text-xs text-azul">retornou</span>
+  <div class="space-y-6">
+    <div class="cartao marca-saida">
+      <p class="rotulo">Com você hoje</p>
+      <p class="numero mt-1 text-6xl text-laranja">{{ carregando ? '–' : comigoHoje.length }}</p>
+      <p class="text-sm text-suave">pacote{{ comigoHoje.length === 1 ? '' : 's' }} para entregar</p>
+      <div v-if="pacotesHoje.length" class="mt-3 flex gap-2">
+        <RouterLink v-if="comigoHoje.length" :to="{ name: 'entregador-retorno' }" class="botao-secundario flex-1">
+          <Icone nome="retorno" class="text-azul" /> Registrar retorno
+        </RouterLink>
+        <button class="botao-texto" @click="verPacotes = !verPacotes">{{ verPacotes ? 'Esconder' : 'Ver códigos' }}</button>
+      </div>
+      <ul v-if="verPacotes" class="mt-3 divide-y divide-white/[0.06] rounded-md bg-painel">
+        <li v-for="(p, i) in pacotesHoje" :key="i" class="flex items-center justify-between px-3 py-2.5">
+          <span class="font-mono" :class="{ 'text-suave line-through': p.retornado }">{{ p.codigo }}</span>
+          <span v-if="p.retornado" class="etiqueta bg-azul/15 text-azul">voltou</span>
         </li>
       </ul>
-      <RouterLink v-if="comigoHoje.length" :to="{ name: 'entregador-retorno' }" class="botao-secundario mt-3 w-full">
-        Registrar retorno
-      </RouterLink>
     </div>
 
-    <div class="grid grid-cols-2 gap-3">
-      <div class="cartao">
-        <p class="text-sm text-suave">Total entregue</p>
-        <p class="mt-1 text-2xl font-bold text-verde">{{ totais.entregues }}</p>
-      </div>
-      <div class="cartao">
-        <p class="text-sm text-suave">Ganho total</p>
-        <p class="mt-1 text-2xl font-bold text-verde">{{ formatarMoeda(totais.ganho) }}</p>
-      </div>
-    </div>
-    <div class="grid grid-cols-2 gap-3">
-      <div class="cartao">
-        <p class="text-sm text-suave">Já recebi</p>
-        <p class="mt-1 text-2xl font-bold">{{ formatarMoeda(pago) }}</p>
-      </div>
-      <div class="cartao">
-        <p class="text-sm text-suave">A receber</p>
-        <p class="mt-1 text-2xl font-bold text-laranja">{{ formatarMoeda(totais.ganho - pago) }}</p>
-      </div>
-    </div>
-
-    <section class="space-y-2">
-      <h2 class="px-1 text-sm font-semibold text-suave">Por dia</h2>
-      <p v-if="!carregando && !dias.length" class="cartao text-center text-sm text-suave">Nenhuma saída registrada ainda.</p>
-      <div v-for="d in dias" :key="d.data" class="cartao flex items-center justify-between">
-        <div>
-          <p class="font-semibold capitalize">{{ diaSemana(d.data) }}</p>
-          <p class="text-sm text-suave">saiu {{ d.saiu }} · retornou {{ d.retornou }} · entregues {{ d.entregues }}</p>
+    <section>
+      <h2 class="rotulo mb-2">Meu dinheiro</h2>
+      <dl class="grid grid-cols-3 divide-x divide-white/[0.06] rounded-md border border-white/[0.06] bg-cartao py-4">
+        <div class="px-3">
+          <dt class="text-[11px] uppercase tracking-wider text-suave">Ganhei</dt>
+          <dd class="numero mt-1 text-xl">{{ formatarMoeda(totais.ganho) }}</dd>
         </div>
-        <p class="font-semibold text-verde">{{ formatarMoeda(d.valor) }}</p>
-      </div>
+        <div class="px-3">
+          <dt class="text-[11px] uppercase tracking-wider text-suave">Já recebi</dt>
+          <dd class="numero mt-1 text-xl text-verde">{{ formatarMoeda(pago) }}</dd>
+        </div>
+        <div class="px-3">
+          <dt class="text-[11px] uppercase tracking-wider text-suave">A receber</dt>
+          <dd class="numero mt-1 text-xl text-laranja">{{ formatarMoeda(totais.ganho - pago) }}</dd>
+        </div>
+      </dl>
+      <p class="mt-2 text-sm text-suave">{{ totais.entregues }} pacotes entregues no total.</p>
+    </section>
+
+    <section>
+      <h2 class="rotulo mb-2">Por dia</h2>
+      <p v-if="!carregando && !dias.length" class="rounded-md border border-dashed border-white/10 px-4 py-4 text-sm text-suave">
+        Nenhuma saída ainda. Quando o administrador lançar pacotes para você, eles aparecem aqui.
+      </p>
+      <ul v-else class="divide-y divide-white/[0.06] overflow-hidden rounded-md border border-white/[0.06] bg-cartao">
+        <li v-for="d in dias" :key="d.data" class="flex items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <p class="font-display text-lg font-bold uppercase tracking-wide">{{ diaSemana(d.data) }}</p>
+            <p class="text-sm tabular-nums text-suave">saiu {{ d.saiu }} · voltou {{ d.retornou }}</p>
+          </div>
+          <div class="text-right">
+            <p class="numero text-2xl">{{ d.entregues }}</p>
+            <p class="text-sm tabular-nums text-verde">{{ formatarMoeda(d.valor) }}</p>
+          </div>
+        </li>
+      </ul>
     </section>
   </div>
 </template>

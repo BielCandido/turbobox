@@ -103,28 +103,28 @@ async function excluir() {
 
 <template>
   <div class="space-y-3">
-    <button class="botao-primario w-full" @click="abrirNova">+ Nova empresa</button>
+    <button class="botao-primario w-full" @click="abrirNova">Nova empresa</button>
 
-    <label class="flex items-center gap-2 text-sm text-suave">
-      <input v-model="mostrarInativas" type="checkbox" class="accent-laranja" />
+    <label class="flex min-h-11 items-center gap-2 text-sm text-suave">
+      <input v-model="mostrarInativas" type="checkbox" class="h-5 w-5 accent-laranja" />
       Mostrar inativas
     </label>
 
     <p v-if="carregando" class="py-6 text-center text-suave">Carregando…</p>
-    <p v-else-if="!visiveis.length" class="cartao text-center text-suave">Nenhuma empresa cadastrada ainda.</p>
+    <p v-else-if="!visiveis.length" class="rounded-md border border-dashed border-white/10 px-4 py-4 text-sm text-suave">Nenhuma empresa ainda. Cadastre as empresas que mandam pacotes, com o valor que cada uma paga.</p>
 
     <button
       v-for="e in visiveis"
       :key="e.id"
-      class="cartao flex w-full items-center justify-between text-left"
+      class="cartao flex min-h-16 w-full items-center justify-between gap-3 text-left active:bg-painel"
       :class="{ 'opacity-50': !e.ativo }"
       @click="abrirEdicao(e)"
     >
       <div>
         <p class="font-semibold">{{ e.nome }}</p>
-        <p class="text-sm text-suave">{{ e.telefone || 'Sem telefone' }}<span v-if="!e.ativo"> · inativa</span></p>
+        <p class="text-sm text-suave">{{ e.telefone || 'Sem telefone' }}<span v-if="!e.ativo" class="etiqueta ml-1 bg-white/5">inativa</span></p>
       </div>
-      <p class="font-semibold text-azul">{{ formatarMoeda(e.valor_por_pacote) }}</p>
+      <p class="numero text-2xl text-azul">{{ formatarMoeda(e.valor_por_pacote) }}</p>
     </button>
 
     <JanelaModal v-model="janela" :titulo="editandoId ? 'Editar empresa' : 'Nova empresa'">
@@ -146,7 +146,7 @@ async function excluir() {
           <textarea id="emp-obs" v-model="form.observacao" class="campo" rows="2" />
         </div>
         <label v-if="editandoId" class="flex items-center gap-2 text-sm">
-          <input v-model="form.ativo" type="checkbox" class="accent-laranja" />
+          <input v-model="form.ativo" type="checkbox" class="h-5 w-5 accent-laranja" />
           Ativa
         </label>
 

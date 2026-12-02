@@ -2,6 +2,7 @@
 // Detalhe de uma empresa ou entregador na quinzena: relatório dia a dia,
 // marcar recebido/pago, desfazer, fechar/reabrir e enviar pelo WhatsApp.
 import { computed, ref, watch } from 'vue'
+import Icone from '@/components/Icone.vue'
 import { formatarMoeda, lerValor } from '@/lib/formato'
 import {
   desfazerBaixa,
@@ -140,32 +141,38 @@ async function copiar() {
 
 <template>
   <div class="space-y-4">
-    <p class="text-sm text-suave">{{ nomeQuinzena(inicio) }} · {{ periodoQuinzena(inicio) }}</p>
+    <p class="-mt-2 text-sm text-suave">{{ nomeQuinzena(inicio) }} · {{ periodoQuinzena(inicio) }}</p>
 
-    <div class="grid grid-cols-3 gap-2 text-center">
-      <div class="rounded-xl bg-painel p-2">
-        <p class="text-[11px] text-suave">Total</p>
-        <p class="font-bold">{{ formatarMoeda(linha.total) }}</p>
+    <dl class="grid grid-cols-3 divide-x divide-white/[0.06] rounded-md bg-painel py-3">
+      <div class="px-3">
+        <dt class="text-[11px] uppercase tracking-wider text-suave">Total</dt>
+        <dd class="numero mt-1 text-xl">{{ formatarMoeda(linha.total) }}</dd>
       </div>
-      <div class="rounded-xl bg-painel p-2">
-        <p class="text-[11px] capitalize text-suave">{{ feito }}</p>
-        <p class="font-bold text-verde">{{ formatarMoeda(linha.baixado) }}</p>
+      <div class="px-3">
+        <dt class="text-[11px] uppercase tracking-wider text-suave">{{ feito }}</dt>
+        <dd class="numero mt-1 text-xl text-verde">{{ formatarMoeda(linha.baixado) }}</dd>
       </div>
-      <div class="rounded-xl bg-painel p-2">
-        <p class="text-[11px] text-suave">Pendente</p>
-        <p class="font-bold" :class="sit.cor">{{ formatarMoeda(linha.pendente) }}</p>
+      <div class="px-3">
+        <dt class="text-[11px] uppercase tracking-wider text-suave">Falta</dt>
+        <dd class="numero mt-1 text-xl" :class="sit.cor">{{ formatarMoeda(linha.pendente) }}</dd>
       </div>
+    </dl>
+
+    <div v-if="linha.fechada" class="overflow-hidden rounded-md bg-painel">
+      <div class="faixa h-1.5" />
+      <p class="flex items-center gap-2 px-3 py-2.5 text-sm">
+        <Icone nome="cadeado" :tamanho="18" class="text-laranja" />
+        Quinzena fechada. Os lançamentos de {{ linha.nome }} neste período estão travados.
+      </p>
     </div>
-
-    <p v-if="linha.fechada" class="rounded-xl bg-azul/10 px-3 py-2 text-sm text-azul">🔒 Quinzena fechada para {{ linha.nome }}.</p>
 
     <!-- Dia a dia -->
     <section>
-      <h3 class="mb-1 text-sm font-semibold text-suave">Dia a dia</h3>
+      <h3 class="rotulo">Dia a dia</h3>
       <p v-if="carregando" class="py-3 text-center text-sm text-suave">Carregando…</p>
       <p v-else-if="!linhas.length" class="py-3 text-center text-sm text-suave">Nenhuma entrega nesta quinzena.</p>
-      <table v-else class="w-full text-sm">
-        <thead class="text-left text-[11px] text-suave">
+      <table v-else class="w-full tabular-nums">
+        <thead class="text-left text-[11px] uppercase tracking-wider text-suave">
           <tr>
             <th class="py-1 font-normal">Dia</th>
             <th v-if="!ehEmpresa" class="py-1 text-right font-normal">Saiu</th>
@@ -174,7 +181,7 @@ async function copiar() {
             <th class="py-1 text-right font-normal">Valor</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-white/5">
+        <tbody class="divide-y divide-white/[0.06]">
           <tr v-for="l in linhas" :key="l.data">
             <td class="py-1.5">{{ diaMes(l.data) }}</td>
             <td v-if="!ehEmpresa" class="py-1.5 text-right">{{ l.saiu }}</td>
@@ -188,11 +195,11 @@ async function copiar() {
 
     <!-- Baixas -->
     <section class="space-y-2">
-      <h3 class="text-sm font-semibold text-suave">Marcar como {{ feito }}</h3>
-      <ul v-if="baixas.length" class="divide-y divide-white/5 rounded-xl bg-painel">
-        <li v-for="b in baixas" :key="b.id" class="flex items-center justify-between px-3 py-2 text-sm">
-          <span>{{ diaMes(b.data) }} · <b class="text-verde">{{ formatarMoeda(b.valor) }}</b></span>
-          <button class="text-xs text-vermelho underline" @click="desfazer(b)">Desfazer</button>
+      <h3 class="rotulo">Marcar como {{ feito }}</h3>
+      <ul v-if="baixas.length" class="divide-y divide-white/[0.06] rounded-md bg-painel">
+        <li v-for="b in baixas" :key="b.id" class="flex items-center justify-between py-1 pl-3 pr-1">
+          <span class="tabular-nums">{{ diaMes(b.data) }} · <b class="text-verde">{{ formatarMoeda(b.valor) }}</b></span>
+          <button class="botao-texto !text-vermelho" @click="desfazer(b)">Desfazer</button>
         </li>
       </ul>
       <form class="grid grid-cols-[1fr_auto] gap-2" @submit.prevent="baixar">
@@ -200,18 +207,24 @@ async function copiar() {
           <input v-model="valorBaixa" class="campo" inputmode="decimal" placeholder="Valor" aria-label="Valor" />
           <input v-model="dataBaixa" type="date" class="campo" aria-label="Data" :max="hoje()" />
         </div>
-        <button class="botao-primario" :disabled="salvando || !valorBaixa">OK</button>
+        <button class="botao-secundario border-verde/40 text-verde" :disabled="salvando || !valorBaixa" :aria-label="`Marcar como ${feito}`">
+          <Icone nome="check" />
+        </button>
       </form>
       <p class="text-xs text-suave">O valor já vem com o pendente. Dá para trocar se o pagamento for parcial.</p>
     </section>
 
     <!-- Ações -->
     <div class="grid gap-2">
-      <a class="botao-primario bg-verde" :href="linkWhatsApp(texto, telefone)" target="_blank" rel="noopener">Enviar relatório no WhatsApp</a>
-      <button class="botao-secundario" @click="copiar">Copiar relatório</button>
-      <button class="botao-secundario" @click="alternarFechamento">
-        {{ linha.fechada ? 'Reabrir quinzena' : 'Fechar quinzena' }}
-      </button>
+      <a class="botao-primario" :href="linkWhatsApp(texto, telefone)" target="_blank" rel="noopener">
+        <Icone nome="whatsapp" /> Enviar relatório no WhatsApp
+      </a>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="botao-secundario" @click="copiar"><Icone nome="copiar" /> Copiar</button>
+        <button class="botao-secundario" @click="alternarFechamento">
+          <Icone nome="cadeado" /> {{ linha.fechada ? 'Reabrir' : 'Fechar quinzena' }}
+        </button>
+      </div>
     </div>
   </div>
 </template>

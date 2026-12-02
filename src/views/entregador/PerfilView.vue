@@ -53,15 +53,19 @@ async function trocarSenha() {
 
 <template>
   <div class="space-y-4">
-    <div class="cartao">
-      <p class="text-sm text-suave">Login</p>
-      <p class="font-semibold">{{ auth.perfil?.login }}</p>
-      <p v-if="cadastro" class="mt-3 text-sm text-suave">Valor por pacote</p>
-      <p v-if="cadastro" class="font-semibold text-verde">{{ formatarMoeda(cadastro.valor_por_pacote) }}</p>
-    </div>
+    <dl class="grid grid-cols-2 divide-x divide-white/[0.06] rounded-md border border-white/[0.06] bg-cartao py-4">
+      <div class="px-4">
+        <dt class="rotulo">Login</dt>
+        <dd class="font-mono text-lg">{{ auth.perfil?.login }}</dd>
+      </div>
+      <div v-if="cadastro" class="px-4">
+        <dt class="rotulo">Por pacote</dt>
+        <dd class="numero text-3xl text-verde">{{ formatarMoeda(cadastro.valor_por_pacote) }}</dd>
+      </div>
+    </dl>
 
     <form class="cartao space-y-3" @submit.prevent="salvarDados">
-      <h2 class="font-semibold">Meus dados</h2>
+      <h2 class="font-display text-xl font-bold uppercase tracking-wide">Meus dados</h2>
       <div>
         <label class="rotulo" for="tel">Telefone</label>
         <input id="tel" v-model="telefone" class="campo" type="tel" inputmode="tel" placeholder="(00) 00000-0000" />
@@ -70,11 +74,11 @@ async function trocarSenha() {
         <label class="rotulo" for="pix">Chave PIX</label>
         <input id="pix" v-model="pix" class="campo" autocapitalize="none" />
       </div>
-      <button class="botao-primario w-full" :disabled="salvandoDados">Salvar</button>
+      <button class="botao-primario w-full" :disabled="salvandoDados">Salvar meus dados</button>
     </form>
 
     <form class="cartao space-y-3" @submit.prevent="trocarSenha">
-      <h2 class="font-semibold">Trocar senha</h2>
+      <h2 class="font-display text-xl font-bold uppercase tracking-wide">Trocar senha</h2>
       <div>
         <label class="rotulo" for="s1">Nova senha</label>
         <input id="s1" v-model="novaSenha" class="campo" type="password" autocomplete="new-password" />

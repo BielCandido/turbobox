@@ -8,12 +8,12 @@ const aba = ref<'empresas' | 'entregadores'>('empresas')
 
 <template>
   <div class="space-y-4">
-    <div class="grid grid-cols-2 gap-1 rounded-xl bg-cartao p-1">
+    <div class="grid grid-cols-2 border-b border-white/10">
       <button
         v-for="opcao in (['empresas', 'entregadores'] as const)"
         :key="opcao"
-        class="rounded-lg py-2 text-sm font-semibold capitalize"
-        :class="aba === opcao ? 'bg-painel text-laranja' : 'text-suave'"
+        class="-mb-px min-h-12 border-b-[3px] font-display text-[17px] font-semibold uppercase tracking-wide"
+        :class="aba === opcao ? 'border-laranja text-texto' : 'border-transparent text-suave'"
         @click="aba = opcao"
       >
         {{ opcao }}

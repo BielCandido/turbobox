@@ -32,10 +32,11 @@ async function entrar() {
 
 <template>
   <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center p-6">
-    <div class="mb-8 flex flex-col items-center text-center">
-      <img src="/logo.svg" alt="" class="mb-4 h-20 w-20" />
-      <h1 class="text-2xl font-bold">TurboBox</h1>
-      <p class="text-suave">Controle de pacotes e entregas</p>
+    <div class="mb-8">
+      <div class="faixa mb-6 h-2 w-24 rounded-sm" />
+      <img src="/logo.svg" alt="" class="mb-4 h-14 w-14" />
+      <h1 class="font-display text-5xl font-bold uppercase leading-none tracking-wide">TurboBox</h1>
+      <p class="mt-2 text-suave">Controle de pacotes e entregas</p>
     </div>
 
     <form class="space-y-4" @submit.prevent="entrar">
@@ -64,7 +65,7 @@ async function entrar() {
           />
           <button
             type="button"
-            class="absolute inset-y-0 right-0 px-3 text-sm text-suave"
+            class="absolute inset-y-0 right-0 px-3 text-sm font-medium text-suave"
             @click="mostrarSenha = !mostrarSenha"
           >
             {{ mostrarSenha ? 'Ocultar' : 'Mostrar' }}
@@ -72,13 +73,13 @@ async function entrar() {
         </div>
       </div>
 
-      <p v-if="erro" class="rounded-xl bg-vermelho/15 px-3 py-2 text-sm text-vermelho">{{ erro }}</p>
+      <p v-if="erro" class="rounded-md border-l-4 border-vermelho bg-vermelho/10 px-3 py-2.5 text-sm text-texto" role="alert">{{ erro }}</p>
 
       <button class="botao-primario w-full" :disabled="enviando">
         {{ enviando ? 'Entrando…' : 'Entrar' }}
       </button>
     </form>
 
-    <p class="mt-8 text-center text-xs text-suave">Esqueceu a senha? Peça ao administrador para redefinir.</p>
+    <p class="mt-8 text-sm text-suave">Esqueceu a senha? Peça ao administrador para redefinir.</p>
   </main>
 </template>

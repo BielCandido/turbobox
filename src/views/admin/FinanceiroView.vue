@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import DetalheFinanceiro from '@/components/DetalheFinanceiro.vue'
+import Icone from '@/components/Icone.vue'
 import JanelaModal from '@/components/JanelaModal.vue'
 import { formatarMoeda } from '@/lib/formato'
 import {
@@ -77,48 +78,62 @@ const janela = computed({
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="flex items-center justify-between rounded-2xl bg-cartao p-2">
-      <button class="rounded-xl px-4 py-2 text-lg hover:bg-painel" aria-label="Quinzena anterior" @click="anterior">‹</button>
-      <div class="text-center">
-        <p class="font-semibold">{{ nomeQuinzena(inicio) }}</p>
-        <p class="text-xs text-suave">
-          {{ periodoQuinzena(inicio) }}
-          <button v-if="!ehAtual" class="ml-1 text-laranja underline" @click="inicio = quinzenaAtual()">ir para a atual</button>
+  <div class="space-y-6">
+    <!-- Seletor de quinzena -->
+    <div class="flex items-stretch rounded-md border border-white/[0.06] bg-cartao">
+      <button class="flex w-14 items-center justify-center text-suave active:bg-painel" aria-label="Quinzena anterior" @click="anterior">
+        <Icone nome="voltar" :tamanho="24" />
+      </button>
+      <div class="flex-1 border-x border-white/[0.06] px-2 py-2.5 text-center">
+        <p class="font-display text-xl font-bold uppercase tracking-wide">{{ nomeQuinzena(inicio).split(' de ')[0] }}</p>
+        <p class="text-sm tabular-nums text-suave">
+          {{ nomeQuinzena(inicio).split(' de ')[1] }} · {{ periodoQuinzena(inicio) }}
+          <button v-if="!ehAtual" class="ml-1 font-medium text-laranja underline underline-offset-4" @click="inicio = quinzenaAtual()">voltar para a atual</button>
         </p>
       </div>
-      <button class="rounded-xl px-4 py-2 text-lg hover:bg-painel" aria-label="Próxima quinzena" @click="proxima">›</button>
+      <button class="flex w-14 items-center justify-center text-suave active:bg-painel" aria-label="Próxima quinzena" @click="proxima">
+        <Icone nome="avancar" :tamanho="24" />
+      </button>
     </div>
 
     <p v-if="carregando" class="py-6 text-center text-suave">Carregando…</p>
 
     <template v-else>
-      <section v-for="b in blocos" :key="b.titulo" class="space-y-2">
-        <div class="cartao">
-          <p class="text-sm text-suave">{{ b.titulo }}</p>
-          <p class="mt-1 text-2xl font-bold" :class="b.cor">{{ formatarMoeda(soma(b.ls, 'total')) }}</p>
-          <p class="mt-1 text-xs text-suave">
-            {{ b.feito }} {{ formatarMoeda(soma(b.ls, 'baixado')) }} · pendente
-            <span class="text-texto">{{ formatarMoeda(soma(b.ls, 'pendente')) }}</span>
+      <section v-for="b in blocos" :key="b.titulo">
+        <div class="mb-2 flex items-end justify-between gap-3">
+          <div>
+            <h2 class="rotulo">{{ b.titulo }}</h2>
+            <p class="numero text-4xl" :class="b.cor">{{ formatarMoeda(soma(b.ls, 'total')) }}</p>
+          </div>
+          <p class="pb-1 text-right text-sm text-suave">
+            {{ b.feito }} <b class="tabular-nums text-verde">{{ formatarMoeda(soma(b.ls, 'baixado')) }}</b><br />
+            falta <b class="tabular-nums text-texto">{{ formatarMoeda(soma(b.ls, 'pendente')) }}</b>
           </p>
         </div>
 
-        <p v-if="!b.ls.length" class="px-1 text-sm text-suave">Nenhuma entrega nesta quinzena.</p>
-        <button
-          v-for="l in b.ls"
-          :key="l.referencia_id"
-          class="cartao flex w-full items-center justify-between text-left"
-          @click="aberto = { tipo: l.tipo, id: l.referencia_id }"
-        >
-          <div>
-            <p class="font-semibold">{{ l.fechada ? '🔒 ' : '' }}{{ l.nome }}</p>
-            <p class="text-sm text-suave">{{ l.entregues }} entregues · <span :class="situacao(l, l.tipo).cor">{{ situacao(l, l.tipo).texto }}</span></p>
-          </div>
-          <div class="text-right">
-            <p class="font-semibold">{{ formatarMoeda(l.total) }}</p>
-            <p v-if="l.pendente > 0.004 && l.baixado > 0" class="text-xs text-suave">falta {{ formatarMoeda(l.pendente) }}</p>
-          </div>
-        </button>
+        <p v-if="!b.ls.length" class="rounded-md border border-dashed border-white/10 px-4 py-4 text-sm text-suave">
+          Nenhuma entrega nesta quinzena.
+        </p>
+        <ul v-else class="divide-y divide-white/[0.06] overflow-hidden rounded-md border border-white/[0.06] bg-cartao">
+          <li v-for="l in b.ls" :key="l.referencia_id">
+            <button class="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-painel" @click="aberto = { tipo: l.tipo, id: l.referencia_id }">
+              <div class="min-w-0">
+                <p class="flex items-center gap-1.5 truncate font-semibold">
+                  <Icone v-if="l.fechada" nome="cadeado" :tamanho="16" class="text-azul" />
+                  {{ l.nome }}
+                </p>
+                <p class="mt-1 flex items-center gap-2 text-sm text-suave">
+                  <span class="etiqueta" :class="situacao(l, l.tipo).tag">{{ situacao(l, l.tipo).texto }}</span>
+                  {{ l.entregues }} entregues
+                </p>
+              </div>
+              <div class="text-right">
+                <p class="numero text-2xl">{{ formatarMoeda(l.total) }}</p>
+                <p v-if="l.pendente > 0.004 && l.baixado > 0" class="text-xs tabular-nums text-suave">falta {{ formatarMoeda(l.pendente) }}</p>
+              </div>
+            </button>
+          </li>
+        </ul>
       </section>
     </template>
 

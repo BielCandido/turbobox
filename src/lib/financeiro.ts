@@ -127,11 +127,13 @@ export async function desfazerLote(id: number) {
 // ---- Situação e relatório ----
 
 export function situacao(l: { total: number; baixado: number; pendente: number }, tipo: TipoRef) {
+  // cor = só o texto; tag = fundo + texto, para usar com a classe "etiqueta"
   const feito = tipo === 'empresa' ? 'Recebido' : 'Pago'
-  if (l.total === 0 && l.baixado === 0) return { texto: 'Sem entregas', cor: 'text-suave' }
-  if (l.pendente <= 0.004) return { texto: l.pendente < -0.004 ? `${feito} a mais` : feito, cor: 'text-verde' }
-  if (l.baixado > 0) return { texto: 'Parcial', cor: 'text-laranja' }
-  return { texto: 'Pendente', cor: 'text-vermelho' }
+  if (l.total === 0 && l.baixado === 0) return { texto: 'Sem entregas', cor: 'text-suave', tag: 'bg-white/5 text-suave' }
+  if (l.pendente <= 0.004)
+    return { texto: l.pendente < -0.004 ? `${feito} a mais` : feito, cor: 'text-verde', tag: 'bg-verde/15 text-verde' }
+  if (l.baixado > 0) return { texto: 'Parcial', cor: 'text-laranja', tag: 'bg-laranja/15 text-laranja' }
+  return { texto: 'Pendente', cor: 'text-vermelho', tag: 'bg-vermelho/15 text-vermelho' }
 }
 
 /** Texto do relatório para colar no WhatsApp */

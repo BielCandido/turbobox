@@ -21,6 +21,20 @@ export const NOMES_OPERACAO: Record<TipoOperacao, { titulo: string; botao: strin
   devolucao: { titulo: 'Devolução à empresa', botao: 'Confirmar devolução', feito: 'Devolução registrada' },
 }
 
+/**
+ * Código visual de cada operação, igual em todas as telas
+ * (entrada = verde, saída = laranja, retorno = azul, devolução = vermelho).
+ */
+export const ESTILO_OPERACAO: Record<
+  TipoOperacao,
+  { rotulo: string; cor: string; marca: string; icone: 'entrada' | 'saida' | 'retorno' | 'devolucao' }
+> = {
+  entrada: { rotulo: 'Entrada', cor: 'text-verde', marca: 'marca-entrada', icone: 'entrada' },
+  saida: { rotulo: 'Saída', cor: 'text-laranja', marca: 'marca-saida', icone: 'saida' },
+  retorno: { rotulo: 'Retorno', cor: 'text-azul', marca: 'marca-retorno', icone: 'retorno' },
+  devolucao: { rotulo: 'Devolução', cor: 'text-vermelho', marca: 'marca-devolucao', icone: 'devolucao' },
+}
+
 /** Data de hoje no horário de Brasília, no formato AAAA-MM-DD */
 export function hoje() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())

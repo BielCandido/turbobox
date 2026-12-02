@@ -4,6 +4,7 @@
 //  - Câmera do celular: usa a biblioteca ZXing (exige HTTPS ou localhost).
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { IScannerControls } from '@zxing/browser'
+import Icone from '@/components/Icone.vue'
 
 const props = defineProps<{ desativado?: boolean }>()
 const emit = defineEmits<{ lido: [codigo: string] }>()
@@ -80,7 +81,7 @@ onBeforeUnmount(() => controles?.stop())
       <input
         ref="campo"
         v-model="texto"
-        class="campo font-mono"
+        class="campo min-h-14 font-mono text-lg tracking-wide"
         :disabled="desativado"
         placeholder="Bipe ou digite o código"
         autocomplete="off"
@@ -89,26 +90,26 @@ onBeforeUnmount(() => controles?.stop())
         enterkeyhint="done"
         aria-label="Código do pacote"
       />
-      <button type="submit" class="botao-secundario shrink-0" :disabled="desativado || !texto.trim()" aria-label="Adicionar">+</button>
       <button
         type="button"
-        class="botao-secundario shrink-0"
+        class="botao shrink-0 border px-3"
+        :class="cameraAberta ? 'border-laranja bg-laranja/15 text-laranja' : 'border-white/10 bg-painel'"
         :disabled="desativado"
-        aria-label="Ler com a câmera"
+        :aria-label="cameraAberta ? 'Fechar câmera' : 'Ler com a câmera'"
         @click="cameraAberta ? fecharCamera() : abrirCamera()"
       >
-        <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10" />
-        </svg>
+        <Icone nome="camera" :tamanho="22" />
       </button>
     </form>
 
-    <p v-if="erroCamera" class="text-sm text-vermelho">{{ erroCamera }}</p>
+    <p v-if="erroCamera" class="rounded-md border-l-4 border-vermelho bg-vermelho/10 px-3 py-2 text-sm">{{ erroCamera }}</p>
 
-    <div v-if="cameraAberta" class="relative overflow-hidden rounded-2xl bg-black">
+    <div v-if="cameraAberta" class="relative overflow-hidden rounded-md bg-black">
       <video ref="video" class="aspect-[4/3] w-full object-cover" muted playsinline />
-      <div class="pointer-events-none absolute inset-x-8 top-1/2 h-0.5 -translate-y-1/2 bg-laranja/80" />
-      <button type="button" class="botao-secundario absolute right-2 top-2 px-3 py-2 text-sm" @click="fecharCamera">Fechar câmera</button>
+      <!-- Mira: área da etiqueta e linha de leitura -->
+      <div class="pointer-events-none absolute inset-6 border-2 border-white/20" />
+      <div class="pointer-events-none absolute inset-x-6 top-1/2 h-0.5 -translate-y-1/2 bg-laranja" />
+      <p class="absolute inset-x-0 bottom-2 text-center text-sm text-white/80">Aponte para o código de barras</p>
     </div>
   </div>
 </template>

@@ -4,8 +4,10 @@
 // de confirmar. A regra que vale de verdade é a do banco, conferida ao confirmar.
 import { computed, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
+import Icone from '@/components/Icone.vue'
 import LeitorCodigo from '@/components/LeitorCodigo.vue'
 import {
+  ESTILO_OPERACAO,
   NOMES_OPERACAO,
   consultarSituacao,
   hoje,
@@ -175,7 +177,7 @@ onBeforeRouteLeave(async () => {
 
 <template>
   <div class="space-y-3">
-    <div class="cartao space-y-3">
+    <div class="cartao space-y-3" :class="ESTILO_OPERACAO[tipo].marca">
       <div v-if="usaEmpresa">
         <label class="rotulo" for="bip-empresa">Empresa *</label>
         <select id="bip-empresa" v-model="empresaId" class="campo">
@@ -201,40 +203,46 @@ onBeforeRouteLeave(async () => {
 
     <LeitorCodigo ref="leitor" :desativado="salvando" @lido="bipar" />
 
-    <div class="flex items-center justify-between px-1">
-      <p class="text-sm text-suave">
-        <span class="text-2xl font-bold text-texto">{{ itens.length }}</span>
-        bipado{{ itens.length === 1 ? '' : 's' }}
-        <span v-if="comProblema.length" class="text-vermelho"> · {{ comProblema.length }} com problema</span>
-      </p>
-      <div class="flex gap-3 text-sm">
-        <button v-if="comProblema.length" class="text-vermelho underline" @click="removerComProblema">Remover com problema</button>
-        <button v-if="itens.length" class="text-suave underline" @click="limpar">Limpar</button>
+    <div class="flex items-end justify-between gap-3">
+      <div>
+        <p class="rotulo">Bipados</p>
+        <p class="numero text-6xl">{{ itens.length }}</p>
+      </div>
+      <div class="flex flex-col items-end gap-1 pb-1">
+        <span v-if="comProblema.length" class="etiqueta bg-vermelho/15 text-vermelho">{{ comProblema.length }} com problema</span>
+        <div class="flex gap-3">
+          <button v-if="comProblema.length" class="botao-texto !text-vermelho" @click="removerComProblema">Tirar os com problema</button>
+          <button v-if="itens.length" class="botao-texto" @click="limpar">Limpar</button>
+        </div>
       </div>
     </div>
 
-    <ul v-if="itens.length" class="divide-y divide-white/5 overflow-hidden rounded-2xl bg-cartao">
-      <li v-for="item in itens" :key="item.codigo" class="flex items-center gap-3 px-4 py-2.5">
-        <span
-          class="h-2.5 w-2.5 shrink-0 rounded-full"
-          :class="item.consultando ? 'animate-pulse bg-suave' : problema(item) ? (item.erroConsulta ? 'bg-laranja' : 'bg-vermelho') : 'bg-verde'"
-        />
+    <ul v-if="itens.length" class="space-y-1.5">
+      <li
+        v-for="item in itens"
+        :key="item.codigo"
+        class="flex items-center gap-3 rounded-md border-l-4 bg-cartao py-2 pl-3 pr-1"
+        :class="item.consultando ? 'animate-pulse border-l-suave' : problema(item) ? (item.erroConsulta ? 'border-l-laranja' : 'border-l-vermelho bg-vermelho/[0.06]') : 'border-l-verde'"
+      >
         <div class="min-w-0 flex-1">
-          <p class="truncate font-mono text-sm">{{ item.codigo }}</p>
+          <p class="truncate font-mono tracking-wide">{{ item.codigo }}</p>
           <p v-if="problema(item)" class="text-xs" :class="item.erroConsulta ? 'text-laranja' : 'text-vermelho'">{{ problema(item) }}</p>
           <p v-else-if="item.situacao?.empresa && !item.consultando" class="text-xs text-suave">{{ item.situacao.empresa }}</p>
         </div>
-        <button class="rounded-full p-2 text-suave hover:bg-painel" :aria-label="`Remover ${item.codigo}`" @click="remover(item.codigo)">✕</button>
+        <button class="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-suave active:bg-painel" :aria-label="`Remover ${item.codigo}`" @click="remover(item.codigo)">
+          <Icone nome="fechar" :tamanho="18" />
+        </button>
       </li>
     </ul>
-    <p v-else class="cartao text-center text-sm text-suave">
-      Use o leitor, a câmera ou digite o código. Cada pacote aparece aqui.
-    </p>
+    <div v-else class="rounded-md border border-dashed border-white/10 px-4 py-6 text-suave">
+      <p class="font-medium text-texto">Bipe o primeiro pacote.</p>
+      <p class="mt-1 text-sm">Use o leitor, a câmera ou digite o código e aperte Enter. Verde está certo, vermelho tem problema.</p>
+    </div>
 
     <textarea v-if="usaObservacao && itens.length" v-model="observacao" class="campo" rows="2" placeholder="Observação (opcional)" />
 
     <div class="sticky bottom-20 pt-1">
-      <button class="botao-primario w-full shadow-lg shadow-black/40" :disabled="salvando || !itens.length" @click="confirmar">
+      <button class="botao-primario min-h-14 w-full shadow-lg shadow-black/60" :disabled="salvando || !itens.length" @click="confirmar">
         {{ salvando ? 'Registrando…' : faltaEscolha && itens.length ? faltaEscolha : textoBotao }}
       </button>
     </div>

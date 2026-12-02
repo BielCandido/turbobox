@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import Icone from '@/components/Icone.vue'
 import { desfazerLote, fecharDia, inicioQuinzena, nomeQuinzena } from '@/lib/financeiro'
-import { diaSemana, hoje, type TipoOperacao } from '@/lib/pacotes'
+import { ESTILO_OPERACAO, diaSemana, hoje, type TipoOperacao } from '@/lib/pacotes'
 import { supabase } from '@/lib/supabase'
 import { useTempoReal } from '@/lib/tempoReal'
 import { useAvisosStore } from '@/stores/avisos'
@@ -69,8 +70,7 @@ function resumoDia(ls: Lote[]) {
   return partes.length ? partes.join(' · ') : 'Sem lançamentos'
 }
 
-const ROTULO: Record<TipoOperacao, string> = { entrada: 'Entrada', saida: 'Saída', retorno: 'Retorno', devolucao: 'Devolução' }
-const COR: Record<TipoOperacao, string> = { entrada: 'text-verde', saida: 'text-laranja', retorno: 'text-azul', devolucao: 'text-vermelho' }
+const ROTULO = Object.fromEntries(Object.entries(ESTILO_OPERACAO).map(([k, v]) => [k, v.rotulo])) as Record<TipoOperacao, string>
 
 function hora(iso: string) {
   return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
@@ -115,47 +115,51 @@ async function desfazer(l: Lote) {
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="space-y-6">
     <p v-if="carregando" class="py-6 text-center text-suave">Carregando…</p>
 
     <section v-for="q in quinzenas" :key="q.inicio" class="space-y-2">
-      <h2 class="px-1 text-sm font-semibold text-suave first-letter:uppercase">{{ nomeQuinzena(q.inicio) }}</h2>
+      <h2 class="rotulo">{{ nomeQuinzena(q.inicio) }}</h2>
 
-      <div v-for="d in q.dias" :key="d.data" class="cartao p-0">
-        <button class="flex w-full items-center justify-between p-4 text-left" @click="aberto = aberto === d.data ? null : d.data">
+      <div v-for="d in q.dias" :key="d.data" class="overflow-hidden rounded-md border border-white/[0.06] bg-cartao">
+        <div v-if="fechados.has(d.data)" class="faixa h-1.5" />
+        <button class="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-painel" @click="aberto = aberto === d.data ? null : d.data">
           <div>
-            <p class="font-semibold capitalize">
-              {{ fechados.has(d.data) ? '🔒 ' : '' }}{{ diaSemana(d.data) }}
-              <span v-if="d.data === hoje()" class="ml-1 rounded bg-laranja/15 px-1.5 py-0.5 text-[11px] font-normal text-laranja">hoje</span>
+            <p class="flex items-center gap-2 font-display text-lg font-bold uppercase tracking-wide">
+              <Icone v-if="fechados.has(d.data)" nome="cadeado" :tamanho="16" class="text-laranja" />
+              {{ diaSemana(d.data) }}
+              <span v-if="d.data === hoje()" class="etiqueta bg-laranja/15 text-laranja">hoje</span>
             </p>
-            <p class="text-xs text-suave">
+            <p class="text-sm text-suave">
               {{ resumoDia(d.lotes) }}
             </p>
           </div>
-          <span class="text-suave">{{ aberto === d.data ? '▴' : '▾' }}</span>
+          <Icone nome="avancar" class="text-suave transition" :class="{ 'rotate-90': aberto === d.data }" />
         </button>
 
-        <div v-if="aberto === d.data" class="space-y-2 border-t border-white/5 p-4 pt-3">
-          <ul v-if="d.lotes.length" class="divide-y divide-white/5">
-            <li v-for="l in d.lotes" :key="l.id" class="flex items-center justify-between gap-2 py-2 text-sm">
+        <div v-if="aberto === d.data" class="space-y-3 border-t border-white/[0.06] p-3">
+          <ul v-if="d.lotes.length" class="space-y-1.5">
+            <li v-for="l in d.lotes" :key="l.id" class="flex items-center justify-between gap-2 rounded-md bg-painel py-2 pl-3 pr-1" :class="ESTILO_OPERACAO[l.tipo].marca">
               <div class="min-w-0">
-                <p>
-                  <span :class="COR[l.tipo]">●</span>
-                  {{ ROTULO[l.tipo] }} · <b>{{ l.quantidade }}</b>
-                  <span class="text-suave">{{ l.empresas?.nome ?? l.entregadores?.nome }}</span>
+                <p class="truncate">
+                  <span class="font-semibold">{{ ROTULO[l.tipo] }}</span>
+                  <span class="text-suave"> · {{ l.empresas?.nome ?? l.entregadores?.nome }}</span>
                 </p>
-                <p class="text-xs text-suave">{{ hora(l.criado_em) }}<span v-if="l.observacao"> · {{ l.observacao }}</span></p>
+                <p class="text-xs tabular-nums text-suave">{{ hora(l.criado_em) }}<span v-if="l.observacao"> · {{ l.observacao }}</span></p>
               </div>
-              <button v-if="!fechados.has(d.data)" class="shrink-0 text-xs text-vermelho underline" @click="desfazer(l)">Desfazer</button>
+              <div class="flex items-center gap-1">
+                <span class="numero px-2 text-2xl">{{ l.quantidade }}</span>
+                <button v-if="!fechados.has(d.data)" class="botao-texto !text-vermelho" @click="desfazer(l)">Desfazer</button>
+              </div>
             </li>
           </ul>
-          <button class="w-full" :class="fechados.has(d.data) ? 'botao-secundario' : 'botao-primario'" @click="alternarDia(d.data)">
-            {{ fechados.has(d.data) ? 'Reabrir dia' : 'Fechar dia' }}
+          <button class="botao-secundario w-full" @click="alternarDia(d.data)">
+            <Icone nome="cadeado" /> {{ fechados.has(d.data) ? 'Reabrir dia' : 'Fechar dia' }}
           </button>
         </div>
       </div>
     </section>
 
-    <p class="px-1 text-xs text-suave">Mostra os últimos {{ DIAS_ATRAS }} dias. Para ver os valores de cada quinzena, use o Financeiro.</p>
+    <p class="text-sm text-suave">Mostra os últimos {{ DIAS_ATRAS }} dias. Para ver os valores de cada quinzena, use o Financeiro.</p>
   </div>
 </template>

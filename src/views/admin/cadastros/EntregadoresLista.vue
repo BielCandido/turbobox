@@ -150,30 +150,30 @@ async function alternarAtivo() {
 
 <template>
   <div class="space-y-3">
-    <button class="botao-primario w-full" @click="abrirNovo">+ Novo entregador</button>
+    <button class="botao-primario w-full" @click="abrirNovo">Novo entregador</button>
 
-    <label class="flex items-center gap-2 text-sm text-suave">
-      <input v-model="mostrarInativos" type="checkbox" class="accent-laranja" />
+    <label class="flex min-h-11 items-center gap-2 text-sm text-suave">
+      <input v-model="mostrarInativos" type="checkbox" class="h-5 w-5 accent-laranja" />
       Mostrar inativos
     </label>
 
     <p v-if="carregando" class="py-6 text-center text-suave">Carregando…</p>
-    <p v-else-if="!visiveis.length" class="cartao text-center text-suave">Nenhum entregador cadastrado ainda.</p>
+    <p v-else-if="!visiveis.length" class="rounded-md border border-dashed border-white/10 px-4 py-4 text-sm text-suave">Nenhum entregador ainda. Cadastre cada um com login e senha para ele acompanhar os próprios pacotes.</p>
 
     <button
       v-for="e in visiveis"
       :key="e.id"
-      class="cartao flex w-full items-center justify-between text-left"
+      class="cartao flex min-h-16 w-full items-center justify-between gap-3 text-left active:bg-painel"
       :class="{ 'opacity-50': !e.ativo }"
       @click="abrirEdicao(e)"
     >
       <div>
         <p class="font-semibold">{{ e.nome }}</p>
         <p class="text-sm text-suave">
-          login: {{ e.perfis?.login ?? '—' }}<span v-if="!e.ativo"> · inativo</span>
+          login: {{ e.perfis?.login ?? '—' }}<span v-if="!e.ativo" class="etiqueta ml-1 bg-white/5">inativo</span>
         </p>
       </div>
-      <p class="font-semibold text-verde">{{ formatarMoeda(e.valor_por_pacote) }}</p>
+      <p class="numero text-2xl text-verde">{{ formatarMoeda(e.valor_por_pacote) }}</p>
     </button>
 
     <JanelaModal v-model="janela" :titulo="editando ? 'Editar entregador' : 'Novo entregador'">

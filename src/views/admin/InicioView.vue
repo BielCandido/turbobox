@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import Icone from '@/components/Icone.vue'
 import { fecharDia } from '@/lib/financeiro'
 import { formatarMoeda } from '@/lib/formato'
-import { hoje } from '@/lib/pacotes'
+import { ESTILO_OPERACAO, hoje } from '@/lib/pacotes'
 import { supabase } from '@/lib/supabase'
 import { useTempoReal } from '@/lib/tempoReal'
 import { useAvisosStore } from '@/stores/avisos'
@@ -28,18 +29,7 @@ async function carregar() {
 }
 useTempoReal(carregar, ['lotes', 'baixas', 'fechamentos_dia'])
 
-const cartoes = [
-  { chave: 'a_receber', rotulo: 'A receber', cor: 'text-azul' },
-  { chave: 'recebido', rotulo: 'Recebido', cor: 'text-verde' },
-  { chave: 'a_pagar', rotulo: 'A pagar', cor: 'text-vermelho' },
-  { chave: 'pago', rotulo: 'Pago', cor: 'text-verde' },
-] as const
-
-const atalhos = [
-  { tipo: 'entrada', rotulo: 'Nova entrada' },
-  { tipo: 'saida', rotulo: 'Nova saída' },
-  { tipo: 'retorno', rotulo: 'Novo retorno' },
-] as const
+const atalhos = ['entrada', 'saida', 'retorno'] as const
 
 async function alternarDia() {
   const fechar = !diaFechado.value
@@ -62,34 +52,55 @@ async function alternarDia() {
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="grid grid-cols-2 gap-3">
-      <div class="cartao col-span-2">
-        <p class="text-sm text-suave">Estoque total</p>
-        <p class="mt-1 text-3xl font-bold text-laranja">{{ carregando ? '…' : `${estoque} pacote${estoque === 1 ? '' : 's'}` }}</p>
+  <div class="space-y-6">
+    <RouterLink :to="{ name: 'admin-estoque' }" class="cartao flex items-end justify-between">
+      <div>
+        <p class="rotulo">No estoque agora</p>
+        <p class="numero mt-1 text-6xl text-laranja">{{ carregando ? '–' : estoque }}</p>
       </div>
-      <RouterLink v-for="c in cartoes" :key="c.chave" :to="{ name: 'admin-financeiro' }" class="cartao block">
-        <p class="text-sm text-suave">{{ c.rotulo }}</p>
-        <p class="mt-1 text-2xl font-bold" :class="c.cor">{{ formatarMoeda(totais[c.chave]) }}</p>
-      </RouterLink>
-    </div>
+      <p class="pb-1 text-sm text-suave">pacote{{ estoque === 1 ? '' : 's' }}</p>
+    </RouterLink>
 
+    <!-- Atalhos do dia a dia: a ação principal (saída) em laranja -->
     <div class="grid grid-cols-3 gap-2">
       <RouterLink
         v-for="a in atalhos"
-        :key="a.tipo"
-        :to="{ name: 'admin-operacao', params: { tipo: a.tipo } }"
-        class="botao-secundario px-2 text-sm"
+        :key="a"
+        :to="{ name: 'admin-operacao', params: { tipo: a } }"
+        class="flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-md font-display text-[15px] font-semibold uppercase tracking-wide"
+        :class="a === 'saida' ? 'bg-laranja text-white' : 'border border-white/10 bg-painel'"
       >
-        {{ a.rotulo }}
+        <Icone :nome="ESTILO_OPERACAO[a].icone" :tamanho="24" :class="a === 'saida' ? '' : ESTILO_OPERACAO[a].cor" />
+        {{ ESTILO_OPERACAO[a].rotulo }}
       </RouterLink>
     </div>
-    <button class="w-full" :class="diaFechado ? 'botao-secundario' : 'botao-primario'" @click="alternarDia">
-      {{ diaFechado ? '🔒 Dia fechado · reabrir' : 'Fechar dia' }}
-    </button>
 
-    <RouterLink :to="{ name: 'admin-cadastros' }" class="block text-center text-sm text-suave underline">
-      Cadastrar empresas e entregadores
-    </RouterLink>
+    <section>
+      <h2 class="rotulo mb-2">Dinheiro</h2>
+      <RouterLink :to="{ name: 'admin-financeiro' }" class="block divide-y divide-white/[0.06] rounded-md border border-white/[0.06] bg-cartao">
+        <div class="grid grid-cols-2 divide-x divide-white/[0.06]">
+          <div class="p-4">
+            <p class="text-xs uppercase tracking-wider text-suave">A receber</p>
+            <p class="numero mt-1 text-3xl text-azul">{{ formatarMoeda(totais.a_receber) }}</p>
+          </div>
+          <div class="p-4">
+            <p class="text-xs uppercase tracking-wider text-suave">A pagar</p>
+            <p class="numero mt-1 text-3xl text-vermelho">{{ formatarMoeda(totais.a_pagar) }}</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 divide-x divide-white/[0.06] text-sm">
+          <p class="px-4 py-2.5 text-suave">Recebido <b class="ml-1 tabular-nums text-verde">{{ formatarMoeda(totais.recebido) }}</b></p>
+          <p class="px-4 py-2.5 text-suave">Pago <b class="ml-1 tabular-nums text-verde">{{ formatarMoeda(totais.pago) }}</b></p>
+        </div>
+      </RouterLink>
+    </section>
+
+    <div>
+      <div v-if="diaFechado" class="faixa h-1.5 rounded-t-md" />
+      <button class="botao-secundario w-full" :class="{ 'rounded-t-none': diaFechado }" @click="alternarDia">
+        <Icone nome="cadeado" />
+        {{ diaFechado ? 'Dia de hoje fechado · reabrir' : 'Fechar o dia de hoje' }}
+      </button>
+    </div>
   </div>
 </template>

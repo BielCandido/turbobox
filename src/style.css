@@ -1,6 +1,17 @@
 @import 'tailwindcss';
 
-/* Cores definidas na especificação */
+/* Fontes locais (funcionam offline no PWA). Só o alfabeto latino, que cobre o português. */
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-500.css';
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
+@import '@fontsource/barlow-condensed/latin-700.css';
+
+/*
+ * Identidade do TurboBox: veja .claude/skills/identidade-turbobox/SKILL.md
+ * Cores da especificação. Cada uma tem um significado fixo:
+ *   laranja = ação principal · verde = entregue/pago · azul = em rota/info · vermelho = problema
+ */
 @theme {
   --color-fundo: #0a0c14;
   --color-cartao: #161b2e;
@@ -11,7 +22,9 @@
   --color-vermelho: #ff5050;
   --color-texto: #e8eaf2;
   --color-suave: #8b93b0;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Barlow', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', monospace;
 }
 
 @layer base {
@@ -22,36 +35,80 @@
   }
   body {
     min-height: 100dvh;
+    font-size: 16px;
   }
   input,
   select,
   textarea {
     font-size: 16px; /* evita zoom automático no iPhone */
   }
+  :focus-visible {
+    outline: 2px solid var(--color-laranja);
+    outline-offset: 2px;
+  }
 }
 
-/* Classes do app (Tailwind 4: @utility permite combinar e usar variantes) */
+/* ---------- Superfícies ---------- */
 @utility cartao {
-  @apply rounded-2xl bg-cartao p-4;
+  @apply rounded-md border border-white/[0.06] bg-cartao p-4;
 }
+
+/* Barra de cor à esquerda: identifica o tipo sem bolinha nem emoji */
+@utility marca-entrada {
+  @apply border-l-4 border-l-verde;
+}
+@utility marca-saida {
+  @apply border-l-4 border-l-laranja;
+}
+@utility marca-retorno {
+  @apply border-l-4 border-l-azul;
+}
+@utility marca-devolucao {
+  @apply border-l-4 border-l-vermelho;
+}
+
+/* Fita de sinalização de galpão: só para estados que travam algo e para a marca */
+@utility faixa {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-laranja) 0 10px,
+    var(--color-fundo) 10px 20px
+  );
+}
+
+/* ---------- Texto ---------- */
+/* Rótulo "carimbo": caixa alta, condensado, espaçado */
 @utility rotulo {
-  @apply mb-1 block text-sm text-suave;
+  @apply mb-1 block font-display text-[13px] font-semibold uppercase tracking-[0.08em] text-suave;
 }
-@utility campo {
-  @apply w-full rounded-xl border border-white/10 bg-painel px-3 py-3 text-texto outline-none placeholder:text-suave/60 focus:border-laranja;
-}
-@utility botao {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold transition active:scale-[0.98] disabled:opacity-50;
-}
-@utility botao-primario {
-  @apply botao bg-laranja text-white;
-}
-@utility botao-secundario {
-  @apply botao bg-painel text-texto;
-}
-@utility botao-perigo {
-  @apply botao bg-vermelho/15 text-vermelho;
+/* Números de painel: condensados e com algarismos de largura fixa */
+@utility numero {
+  @apply font-display font-bold leading-none tabular-nums;
 }
 @utility titulo-pagina {
-  @apply text-xl font-bold;
+  @apply font-display text-2xl font-bold uppercase tracking-wide;
+}
+/* Tag pequena de estado (ex.: FECHADO, PARCIAL) */
+@utility etiqueta {
+  @apply inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-display text-xs font-semibold uppercase tracking-wider;
+}
+
+/* ---------- Campos e botões (mínimo 48px de altura: uso com pressa) ---------- */
+@utility campo {
+  @apply min-h-12 w-full rounded-md border border-white/10 bg-painel px-3 py-3 text-texto outline-none placeholder:text-suave/70 focus:border-laranja;
+}
+@utility botao {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-4 py-3 font-display text-[17px] font-semibold uppercase tracking-wide transition active:translate-y-px disabled:opacity-40;
+}
+@utility botao-primario {
+  @apply botao bg-laranja text-white active:bg-laranja/85;
+}
+@utility botao-secundario {
+  @apply botao border border-white/10 bg-painel text-texto active:bg-painel/70;
+}
+@utility botao-perigo {
+  @apply botao border border-vermelho/40 bg-vermelho/10 text-vermelho;
+}
+@utility botao-texto {
+  @apply inline-flex min-h-10 items-center px-1 text-sm font-medium text-suave underline underline-offset-4;
 }
