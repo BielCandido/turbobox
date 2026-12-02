@@ -81,7 +81,7 @@ const verPacotes = ref(false)
           <dd class="numero mt-1 text-xl text-laranja">{{ formatarMoeda(totais.ganho - pago) }}</dd>
         </div>
       </dl>
-      <p class="mt-2 text-sm text-suave">{{ totais.entregues }} pacotes entregues no total.</p>
+      <p class="mt-2 text-sm text-suave">{{ totais.entregues }} pacote{{ totais.entregues === 1 ? '' : 's' }} entregue{{ totais.entregues === 1 ? '' : 's' }} no total.</p>
     </section>
 
     <section>
