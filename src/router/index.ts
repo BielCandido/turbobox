@@ -67,4 +67,18 @@ router.beforeEach(async (to) => {
   return true
 })
 
+// Depois de publicar uma versão nova, o celular com a versão antiga aberta pode pedir
+// um pedaço do app que não existe mais. Nesse caso, recarrega uma vez para pegar a nova.
+router.onError((erro, destino) => {
+  const falhaDeCarga = /dynamically imported module|Importing a module script failed|error loading dynamically/i.test(
+    String((erro as Error)?.message ?? erro),
+  )
+  if (!falhaDeCarga) return
+  const chave = 'turbobox:recarregou'
+  if (sessionStorage.getItem(chave)) return
+  sessionStorage.setItem(chave, '1')
+  window.location.assign(destino.fullPath)
+})
+router.afterEach(() => sessionStorage.removeItem('turbobox:recarregou'))
+
 export default router

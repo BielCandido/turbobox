@@ -17,12 +17,24 @@ export function useTempoReal(carregar: () => unknown, tabelas: string[] = ['lote
     })
   }
 
+  // Celular bloqueado ou app em segundo plano perde os avisos do banco.
+  // Ao voltar para a tela (ou a internet voltar), recarrega para não mostrar número velho.
+  const aoVoltar = () => {
+    if (document.visibilityState !== 'visible') return
+    clearTimeout(espera)
+    espera = setTimeout(carregar, 100)
+  }
+
   onMounted(() => {
     carregar()
     canal.subscribe()
+    document.addEventListener('visibilitychange', aoVoltar)
+    window.addEventListener('online', aoVoltar)
   })
   onBeforeUnmount(() => {
     clearTimeout(espera)
     supabase.removeChannel(canal)
+    document.removeEventListener('visibilitychange', aoVoltar)
+    window.removeEventListener('online', aoVoltar)
   })
 }

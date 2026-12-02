@@ -2,7 +2,7 @@
 // Tela de bipagem usada nas quatro operações (entrada, saída, retorno e devolução).
 // Cada código bipado é conferido na hora com o banco, para avisar problemas antes
 // de confirmar. A regra que vale de verdade é a do banco, conferida ao confirmar.
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import Icone from '@/components/Icone.vue'
 import LeitorCodigo from '@/components/LeitorCodigo.vue'
@@ -18,6 +18,7 @@ import {
   type TipoOperacao,
 } from '@/lib/pacotes'
 import { supabase } from '@/lib/supabase'
+import { useAuthStore } from '@/stores/auth'
 import { useAvisosStore } from '@/stores/avisos'
 
 const props = defineProps<{ tipo: TipoOperacao; souEntregador?: boolean }>()
@@ -52,6 +53,7 @@ onMounted(async () => {
     const { data: d } = await supabase.from('entregadores').select('id, nome').eq('ativo', true).is('excluido_em', null).order('nome')
     entregadores.value = d ?? []
   }
+  await recuperarRascunho()
 })
 
 const faltaEscolha = computed(() => {
@@ -125,6 +127,72 @@ async function limpar() {
 // é recalculado sozinho. Só devolve o foco ao campo de leitura.
 watch([empresaId, entregadorId], () => leitor.value?.focar())
 
+// ---- Rascunho no aparelho ----
+// A lista bipada fica salva no celular enquanto não é confirmada. Se a tela recarregar,
+// o celular desligar ou o navegador fechar no meio, ela volta ao abrir de novo.
+interface Rascunho {
+  codigos: string[]
+  empresaId: number | null
+  entregadorId: number | null
+  data: string
+  observacao: string
+}
+const auth = useAuthStore()
+const chaveRascunho = computed(() => `turbobox:bipagem:${auth.perfil?.id ?? ''}:${props.tipo}`)
+let recuperado = false
+
+function salvarRascunho() {
+  if (!recuperado) return
+  try {
+    if (!itens.value.length) return localStorage.removeItem(chaveRascunho.value)
+    const r: Rascunho = {
+      codigos: itens.value.map((i) => i.codigo),
+      empresaId: empresaId.value,
+      entregadorId: entregadorId.value,
+      data: data.value,
+      observacao: observacao.value,
+    }
+    localStorage.setItem(chaveRascunho.value, JSON.stringify(r))
+  } catch {
+    /* sem espaço ou modo privado: segue só na memória */
+  }
+}
+
+async function recuperarRascunho() {
+  let r: Rascunho | null = null
+  try {
+    r = JSON.parse(localStorage.getItem(chaveRascunho.value) ?? 'null')
+  } catch {
+    r = null
+  }
+  recuperado = true
+  if (!r?.codigos?.length) return
+  // Só volta a empresa/entregador se ainda existir na lista
+  if (r.empresaId && empresas.value.some((e) => e.id === r.empresaId)) empresaId.value = r.empresaId
+  if (r.entregadorId && entregadores.value.some((e) => e.id === r.entregadorId)) entregadorId.value = r.entregadorId
+  if (r.data && r.data <= hoje()) data.value = r.data
+  observacao.value = r.observacao ?? ''
+  itens.value = r.codigos.map((codigo) => ({ codigo, consultando: true }))
+  avisos.sucesso(`Lista recuperada: ${r.codigos.length} pacote${r.codigos.length === 1 ? '' : 's'} ainda não confirmado${r.codigos.length === 1 ? '' : 's'}.`)
+  try {
+    const situacoes = await consultarSituacao(r.codigos)
+    const porCodigo = new Map(situacoes.map((s) => [s.codigo, s]))
+    for (const item of itens.value) item.situacao = porCodigo.get(item.codigo)
+  } catch {
+    for (const item of itens.value) item.erroConsulta = true
+  }
+  for (const item of itens.value) item.consultando = false
+}
+
+watch([itens, empresaId, entregadorId, data, observacao], salvarRascunho, { deep: true })
+
+// Aviso do navegador ao fechar ou recarregar a página com lista pendente
+function avisarSaida(e: BeforeUnloadEvent) {
+  if (itens.value.length) e.preventDefault()
+}
+window.addEventListener('beforeunload', avisarSaida)
+onBeforeUnmount(() => window.removeEventListener('beforeunload', avisarSaida))
+
 // ---- Confirmar ----
 const salvando = ref(false)
 const textoBotao = computed(() => {
@@ -166,12 +234,20 @@ async function confirmar() {
 // Não deixa sair da tela sem querer com pacotes bipados e não confirmados
 onBeforeRouteLeave(async () => {
   if (!itens.value.length) return true
-  return avisos.confirmar({
+  const ok = await avisos.confirmar({
     titulo: 'Sair sem confirmar?',
-    texto: `Há ${itens.value.length} pacotes bipados que ainda não foram registrados.`,
+    texto:
+      itens.value.length === 1
+        ? 'Há 1 pacote bipado que ainda não foi registrado. A lista será descartada.'
+        : `Há ${itens.value.length} pacotes bipados que ainda não foram registrados. A lista será descartada.`,
     botao: 'Sair e descartar',
     perigo: true,
   })
+  if (ok) {
+    itens.value = []
+    salvarRascunho()
+  }
+  return ok
 })
 </script>
 

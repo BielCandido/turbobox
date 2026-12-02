@@ -52,6 +52,10 @@ Cuidados do plano gratuito:
   antes; quem decide é o banco.
 - Pacote com entregador conta como entregue. "Em rota hoje" são os que saíram hoje e
   não retornaram.
+- A lista bipada e ainda não confirmada fica **salva no próprio celular** (por usuário e
+  por operação). Se a página recarregar, o celular desligar ou o navegador fechar, a lista
+  volta ao abrir a operação de novo, com os códigos conferidos outra vez. Ela é apagada ao
+  confirmar, ao limpar ou ao sair escolhendo "Sair e descartar".
 
 ## Financeiro e fechamentos (01/12/2026)
 
