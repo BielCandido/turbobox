@@ -51,8 +51,11 @@ Só o administrador cria usuários. Desligue o cadastro público:
 
 ## 4. Criar o administrador
 
-O administrador usa um **e-mail real** criado para o projeto (`turbobox.app7@gmail.com`).
-Assim dá para recuperar a senha por e-mail se ela for esquecida.
+Hoje o administrador entra com `turbobox.app7@gmail.com`. **Esse e-mail é fictício**: a caixa
+de entrada não existe. O login funciona normalmente, porque o Supabase não confere se o e-mail
+existe, mas **não dá para recuperar a senha por e-mail**. Guarde a senha num gerenciador de
+senhas. Quando o dono do negócio assumir o app, troque para um e-mail real dele (veja
+"Trocar o e-mail do administrador", abaixo).
 
 1. **Authentication** → **Users** → **Add user** → **Create new user**.
    - E-mail: `turbobox.app7@gmail.com`
@@ -85,6 +88,25 @@ join auth.users u on u.id = p.id;
 
 > Entregadores são diferentes: eles são criados pelo próprio app (tela Cadastros) e entram
 > digitando só o login curto (ex.: `joao`). O app completa com `@turbobox.app` por trás.
+> Esse domínio também é fictício: nenhum e-mail é enviado para ele.
+
+### Trocar o e-mail do administrador
+
+Para passar o app para um e-mail real (por exemplo, o do dono do negócio), rode no
+**SQL Editor**, trocando `novo@exemplo.com` pelo e-mail novo:
+
+```sql
+update auth.users
+set email = 'novo@exemplo.com', email_confirmed_at = now()
+where email = 'turbobox.app7@gmail.com';
+
+update auth.identities
+set identity_data = identity_data || jsonb_build_object('email', 'novo@exemplo.com')
+where provider = 'email' and identity_data->>'email' = 'turbobox.app7@gmail.com';
+```
+
+A senha continua a mesma. A partir daí o administrador entra com o e-mail novo, e o
+**Forgot password** passa a funcionar.
 
 ## 5. Publicar a função que cria os entregadores
 

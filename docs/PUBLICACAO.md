@@ -1,14 +1,26 @@
 # Publicar o app (Cloudflare Pages)
 
-O app fica num endereço `https://….pages.dev`, gratuito, com HTTPS (necessário para a câmera
-funcionar). Cada vez que você enviar um commit para o GitHub (`git push`), o Cloudflare
-publica a versão nova sozinho em 1 ou 2 minutos.
+O app está publicado em **<https://turbobox.pages.dev>** desde 19/12/2026. É gratuito e tem
+HTTPS, que é necessário para a câmera funcionar. Cada vez que você enviar um commit para o
+GitHub (`git push`), o Cloudflare publica a versão nova sozinho em 1 ou 2 minutos.
+
+Os passos abaixo só são necessários para refazer a publicação, por exemplo numa conta nova do
+Cloudflare.
 
 ## 1. Criar a conta e ligar ao GitHub (uma vez só)
 
 1. Crie uma conta em <https://dash.cloudflare.com/sign-up> (é grátis, não pede cartão).
-2. No painel: **Workers & Pages** → **Create** → aba **Pages** → **Connect to Git**.
-3. Autorize o GitHub e escolha o repositório **turbobox**.
+2. Abra a criação de projeto do **Pages** direto pelo endereço
+   `https://dash.cloudflare.com/<ID da conta>/pages/new/provider/github`. O ID da conta é o
+   código que aparece no endereço do painel depois do login.
+
+   > O menu **Workers & Pages → Create application** do painel agora só oferece **Workers**.
+   > Não use esse caminho: o Worker precisaria de um arquivo de configuração a mais para as
+   > rotas do app (`/admin/...`) funcionarem. O Pages faz isso sozinho.
+
+3. Clique em **Connect GitHub**, autorize e instale o app **Cloudflare Workers and Pages** na
+   sua conta, com **Only select repositories** → **turbobox**. Depois escolha o repositório
+   **turbobox** e clique em **Begin setup**.
 4. Em **Set up builds and deployments**, preencha:
 
    | Campo | Valor |
@@ -29,6 +41,13 @@ publica a versão nova sozinho em 1 ou 2 minutos.
    Nunca coloque aqui a chave `service_role` / `secret`.
 
 6. Clique em **Save and Deploy**. Quando terminar, abra o endereço que aparecer.
+   Se aparecer "An unknown error occurred", confira em **Workers & Pages** se o projeto não
+   foi criado e clique em **Save and Deploy** de novo. Na primeira publicação isso aconteceu e
+   a segunda tentativa funcionou.
+
+> O Supabase gratuito **pausa o projeto depois de 7 dias sem uso**. Quando isso acontece, o
+> app não consegue entrar. Para reativar: painel do Supabase → projeto **turbobox** →
+> **Resume project**. Leva uns 2 minutos e os dados continuam lá.
 
 A versão do Node usada na publicação está no arquivo `.node-version` (22).
 
