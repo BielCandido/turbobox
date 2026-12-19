@@ -1,0 +1,98 @@
+# Backup diário do banco (Supabase) e "sinal de vida" para o projeto gratuito não pausar.
+#
+# Roda todo dia às 3h (horário de Brasília) e também pelo botão "Run workflow".
+# O backup sai CRIPTOGRAFADO com a senha BACKUP_SENHA: mesmo que alguém baixe o arquivo,
+# não consegue ler sem a senha. Fica guardado 60 dias em Actions → (execução) → Artifacts.
+#
+# Segredos necessários (Settings → Secrets and variables → Actions):
+#   SUPABASE_URL        endereço do projeto (https://xxxx.supabase.co)
+#   SUPABASE_ANON_KEY   chave pública (anon / publishable)
+#   SUPABASE_DB_URL     conexão do banco, modo "Session pooler" (com a senha do banco)
+#   BACKUP_SENHA        senha para criptografar o backup (guarde em lugar seguro!)
+# Passo a passo e como restaurar: docs/BACKUP.md
+
+name: Backup diário
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  manter-ativo:
+    name: Manter o Supabase ativo
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulta simples no banco
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Faltam os segredos SUPABASE_URL e SUPABASE_ANON_KEY. Veja docs/BACKUP.md."
+            exit 1
+          fi
+          codigo=$(curl -s -o /dev/null -w '%{http_code}' \
+            "$SUPABASE_URL/rest/v1/empresas?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          # O visitante não tem permissão de ler a tabela (resposta 401), mas o pedido chega
+          # ao banco e conta como uso. Projeto pausado ou fora do ar responde 5xx (ou nada).
+          echo "Resposta do Supabase: $codigo"
+          if [ "$codigo" = "000" ] || [ "$codigo" -ge 500 ]; then
+            echo "::error::O Supabase respondeu $codigo. O projeto pode estar pausado: abra o painel do Supabase e clique em Restore."
+            exit 1
+          fi
+
+  backup:
+    name: Backup criptografado
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Conferir segredos
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_SENHA" ]; then
+            echo "::error::Faltam os segredos SUPABASE_DB_URL e BACKUP_SENHA. Veja docs/BACKUP.md."
+            exit 1
+          fi
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Copiar o banco
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p backup
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/roles.sql --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/data.sql --use-copy --data-only
+          ls -lh backup
+
+      - name: Criptografar
+        env:
+          BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+        run: |
+          nome="turbobox-backup-$(TZ=America/Sao_Paulo date +%Y-%m-%d)"
+          tar -czf "$nome.tar.gz" backup
+          echo "$BACKUP_SENHA" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "$nome.tar.gz.gpg" "$nome.tar.gz"
+          rm -rf backup "$nome.tar.gz"
+          echo "NOME=$nome" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NOME }}
+          path: ${{ env.NOME }}.tar.gz.gpg
+          retention-days: 60
+          if-no-files-found: error

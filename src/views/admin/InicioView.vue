@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import ExportarPlanilhas from '@/components/ExportarPlanilhas.vue'
 import Icone from '@/components/Icone.vue'
 import { fecharDia } from '@/lib/financeiro'
 import { formatarMoeda } from '@/lib/formato'
@@ -102,5 +103,7 @@ async function alternarDia() {
         {{ diaFechado ? 'Dia de hoje fechado · reabrir' : 'Fechar o dia de hoje' }}
       </button>
     </div>
+
+    <ExportarPlanilhas />
   </div>
 </template>

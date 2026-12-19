@@ -1,4 +1,4 @@
-﻿# TurboBox Simples
+# TurboBox Simples
 
 App web (PWA) para controlar pacotes, entregadores e acertos de uma operação de entregas:
 entrada por empresa, saída para entregadores por bipagem de código de barras, retornos,
@@ -35,6 +35,8 @@ src/
 supabase/
   migrations/  SQL do banco (tabelas, RLS, funções)
   functions/   Edge Functions
+  scripts/     SQL de manutenção (zerar o movimento de teste)
+.github/       backup diário (GitHub Actions)
 scripts/       testes automáticos (npm run testar:banco, npm run testar:etapa1)
 docs/          especificação e decisões do projeto
 ```
@@ -42,12 +44,16 @@ docs/          especificação e decisões do projeto
 ## Documentos
 
 - [Decisões do projeto](docs/DECISOES.md)
+- [Configuração do Supabase](docs/CONFIGURACAO.md)
+- [Publicar no Cloudflare Pages](docs/PUBLICACAO.md)
+- [Backup e Supabase sempre ativo](docs/BACKUP.md)
+- [Manual do administrador](docs/MANUAL-ADMINISTRADOR.md) · [Guia do entregador](docs/MANUAL-ENTREGADOR.md)
 - [Especificação original](docs/especificacao.docx)
 
 ## Andamento
 
 - [x] Etapa 1 — Base: login, perfis, regras de acesso, cadastros
 - [x] Etapa 2 — Operação: bipagem de entrada, saída, retorno, devolução; estoque
-- [ ] Etapa 3 — Financeiro: cálculos, baixas, relatórios, fechamentos
-      (código pronto e testado localmente; falta aplicar a migração no Supabase e testar)
-- [ ] Etapa 4 — Acabamento: offline, exportação, backup, testes com entregadores
+- [x] Etapa 3 — Financeiro: cálculos, baixas, relatórios, fechamentos
+- [ ] Etapa 4 — Acabamento: publicação, planilhas, backup, manuais, testes com entregadores
+      (código e documentos prontos; falta publicar e testar nos celulares)

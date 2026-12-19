@@ -15,6 +15,7 @@ import {
   type LinhaResumo,
   type TipoRef,
 } from '@/lib/financeiro'
+import { baixarCsv, dinheiro, gerarCsv } from '@/lib/planilha'
 import { useTempoReal } from '@/lib/tempoReal'
 import { useAvisosStore } from '@/stores/avisos'
 
@@ -65,6 +66,22 @@ const blocos = computed(() => [
   { titulo: 'A receber das empresas', feito: 'Recebido', cor: 'text-azul', ls: empresas.value },
   { titulo: 'A pagar aos entregadores', feito: 'Pago', cor: 'text-vermelho', ls: entregadores.value },
 ])
+
+// ---- Planilha da quinzena ----
+function baixarQuinzena() {
+  const csv = gerarCsv(linhas.value, [
+    { titulo: 'Quinzena', valor: () => `${nomeQuinzena(inicio.value)} (${periodoQuinzena(inicio.value)})` },
+    { titulo: 'Tipo', valor: (l) => (l.tipo === 'empresa' ? 'Empresa (a receber)' : 'Entregador (a pagar)') },
+    { titulo: 'Nome', valor: (l) => l.nome },
+    { titulo: 'Entregues', valor: (l) => l.entregues },
+    { titulo: 'Total (R$)', valor: (l) => dinheiro(l.total) },
+    { titulo: 'Recebido ou pago (R$)', valor: (l) => dinheiro(l.baixado) },
+    { titulo: 'Falta (R$)', valor: (l) => dinheiro(l.pendente) },
+    { titulo: 'Situação', valor: (l) => situacao(l, l.tipo).texto },
+    { titulo: 'Quinzena fechada', valor: (l) => l.fechada },
+  ])
+  baixarCsv(`turbobox-quinzena-${inicio.value}`, csv)
+}
 
 // ---- Detalhe ----
 const aberto = ref<{ tipo: TipoRef; id: number } | null>(null)
@@ -135,6 +152,10 @@ const janela = computed({
           </li>
         </ul>
       </section>
+
+      <button v-if="linhas.length" class="botao-secundario w-full" @click="baixarQuinzena">
+        <Icone nome="planilha" class="text-verde" /> Baixar planilha da quinzena
+      </button>
     </template>
 
     <JanelaModal v-model="janela" :titulo="linhaAberta?.nome ?? ''">

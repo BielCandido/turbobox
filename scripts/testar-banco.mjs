@@ -201,5 +201,15 @@ r = await como(W, `select * from resumo_quinzena('2026-11-01')`); ok(/Somente o 
 r = await como(W, `select count(*)::int n from entregas`); ok(r.linhas?.[0].n === 0, 'entregador não vê a visão de entregas (valor da empresa)')
 r = await como(null, `select count(*) from baixas`); ok(!!r.erro, 'visitante não vê baixas')
 
+// Script de zerar o movimento (supabase/scripts/zerar-movimento.sql), rodado como dono do banco
+await db.exec(`update empresas set excluido_em = now() where nome = 'B'`)
+const zerar = fs.readFileSync(fileURLToPath(new URL('../supabase/scripts/zerar-movimento.sql', import.meta.url)), 'utf8')
+let zerou
+try { zerou = (await db.exec(zerar)).at(-1).rows[0] } catch (e) { zerou = { erro: e.message } }
+ok(zerou && !zerou.erro && Object.values(zerou).every((n) => Number(n) === 0), 'zerar movimento apaga pacotes, saídas, lançamentos e baixas ' + JSON.stringify(zerou))
+r = await db.query(`select (select count(*)::int from empresas) e, (select count(*)::int from empresas where nome = 'B') b, (select count(*)::int from entregadores) w, (select count(*)::int from perfis) p`)
+ok(r.rows[0].e === 3 && r.rows[0].b === 0 && r.rows[0].w === 2 && r.rows[0].p === 3, 'zerar movimento mantém cadastros ativos e logins, e apaga empresa excluída')
+r = await como(ADM, `select registrar_entrada(1, '2026-12-01', $1) id`, [['NOVO1']]); ok(!r.erro, 'depois de zerar, a operação volta a funcionar ' + (r.erro ?? ''))
+
 console.log(falhas ? `\n${falhas} FALHA(S)` : '\nTudo certo.')
 process.exit(falhas ? 1 : 0)

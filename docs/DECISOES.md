@@ -1,4 +1,4 @@
-﻿# Decisões do projeto
+# Decisões do projeto
 
 Registro das decisões tomadas sobre o TurboBox Simples. A especificação original
 do cliente está em `docs/especificacao.docx`.
@@ -77,6 +77,20 @@ Cuidados do plano gratuito:
 - **Relatório da quinzena** sai em texto pronto para o WhatsApp. Se a empresa ou o
   entregador tiver telefone cadastrado, o botão já abre a conversa com ele.
 - Ainda não há **edição** de lançamento: para corrigir, desfaz e bipa de novo.
+
+## Publicação, planilhas e backup (07/12/2026)
+
+- Publicação no **Cloudflare Pages** ligado ao GitHub: cada `git push` na `main` publica.
+  Passo a passo em `docs/PUBLICACAO.md`.
+- **Planilhas (CSV)** em Início → Planilhas e no Financeiro (planilha da quinzena), no formato
+  do Excel em português (`;`, vírgula decimal, datas dd/mm/aaaa).
+- **Backup diário** pelo GitHub Actions, que também mantém o Supabase ativo. Como o repositório
+  é público, o backup sai **criptografado** (AES-256, senha guardada nos segredos do GitHub).
+  Recomendado deixar o repositório privado. Detalhes em `docs/BACKUP.md`.
+- **Zerar os dados de teste** é um script SQL rodado à mão no painel
+  (`supabase/scripts/zerar-movimento.sql`), não um botão no app, para não ser apertado sem querer.
+- Modo offline completo para o entregador (registrar sem sinal e sincronizar depois) ficou de
+  fora por enquanto. A lista bipada já sobrevive a quedas; avaliar após o teste com os entregadores.
 
 ## Perfis
 

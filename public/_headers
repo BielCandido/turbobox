@@ -1,0 +1,20 @@
+# Cabeçalhos do Cloudflare Pages.
+# O app e o service worker nunca ficam presos no cache: assim a versão nova chega logo.
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/registerSW.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+# Arquivos com nome versionado (mudam de nome a cada versão): podem ficar no cache para sempre.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
