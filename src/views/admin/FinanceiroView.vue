@@ -9,10 +9,13 @@ import {
   inicioQuinzena,
   nomeQuinzena,
   periodoQuinzena,
+  quinzenaAnterior,
   quinzenaAtual,
+  quinzenasEmAberto,
   resumoQuinzena,
   situacao,
   type LinhaResumo,
+  type QuinzenaAberta,
   type TipoRef,
 } from '@/lib/financeiro'
 import { baixarCsv, dinheiro, gerarCsv } from '@/lib/planilha'
@@ -25,16 +28,33 @@ const inicio = ref(quinzenaAtual())
 const linhas = ref<LinhaResumo[]>([])
 const carregando = ref(true)
 
+// Quinzenas anteriores com valor em aberto, para nada ficar esquecido ao virar o período
+const emAberto = ref<QuinzenaAberta[]>([])
+async function carregarEmAberto() {
+  try {
+    emAberto.value = await quinzenasEmAberto()
+  } catch {
+    /* é só um lembrete: a falha de conexão já é avisada ao carregar a quinzena */
+  }
+}
+
 async function carregar() {
   try {
-    linhas.value = await resumoQuinzena(inicio.value)
+    const pedida = inicio.value
+    const r = await resumoQuinzena(pedida)
+    // Trocou de quinzena enquanto carregava: esta resposta já não vale
+    if (pedida === inicio.value) linhas.value = r
   } catch (e) {
     avisos.erro((e as Error).message)
   } finally {
     carregando.value = false
   }
 }
-useTempoReal(carregar, ['lotes', 'baixas', 'fechamentos_quinzena'])
+function carregarTudo() {
+  carregarEmAberto()
+  return carregar()
+}
+useTempoReal(carregarTudo, ['lotes', 'baixas', 'fechamentos_quinzena'])
 watch(inicio, () => {
   carregando.value = true
   carregar()
@@ -42,12 +62,7 @@ watch(inicio, () => {
 
 // ---- Navegação entre quinzenas ----
 function anterior() {
-  const [a, m, d] = inicio.value.split('-').map(Number)
-  if (d === 16) inicio.value = `${a}-${String(m).padStart(2, '0')}-01`
-  else {
-    const dt = new Date(a!, m! - 2, 16)
-    inicio.value = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-16`
-  }
+  inicio.value = quinzenaAnterior(inicio.value)
 }
 function proxima() {
   const [a, m, d] = fimQuinzena(inicio.value).split('-').map(Number)
@@ -113,6 +128,25 @@ const janela = computed({
       </button>
     </div>
 
+    <section v-if="ehAtual && emAberto.length">
+      <h2 class="rotulo mb-2">Em aberto de quinzenas anteriores</h2>
+      <ul class="divide-y divide-white/[0.06] overflow-hidden rounded-md border border-l-4 border-white/[0.06] border-l-vermelho bg-cartao">
+        <li v-for="q in emAberto" :key="q.inicio">
+          <button class="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2.5 text-left active:bg-painel" @click="inicio = q.inicio">
+            <div>
+              <p class="font-semibold">{{ nomeQuinzena(q.inicio) }}</p>
+              <p class="text-sm tabular-nums text-suave">
+                <span v-if="q.receber > 0">a receber <b class="text-azul">{{ formatarMoeda(q.receber) }}</b></span>
+                <span v-if="q.receber > 0 && q.pagar > 0"> · </span>
+                <span v-if="q.pagar > 0">a pagar <b class="text-vermelho">{{ formatarMoeda(q.pagar) }}</b></span>
+              </p>
+            </div>
+            <Icone nome="avancar" class="text-suave" />
+          </button>
+        </li>
+      </ul>
+    </section>
+
     <p v-if="carregando" class="py-6 text-center text-suave">Carregando…</p>
 
     <template v-else>
@@ -159,7 +193,7 @@ const janela = computed({
     </template>
 
     <JanelaModal v-model="janela" :titulo="linhaAberta?.nome ?? ''">
-      <DetalheFinanceiro v-if="linhaAberta" :linha="linhaAberta" :inicio="inicio" @alterado="carregar" />
+      <DetalheFinanceiro v-if="linhaAberta" :linha="linhaAberta" :inicio="inicio" @alterado="carregarTudo" />
     </JanelaModal>
   </div>
 </template>

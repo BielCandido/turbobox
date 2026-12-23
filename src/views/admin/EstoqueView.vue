@@ -56,11 +56,11 @@ async function carregar() {
       .order('criado_em', { ascending: false })
       .limit(15),
   ])
-  carregando.value = false
   if (est.error || emp.error || dias.error || ent.error || lts.error) {
     avisos.erro('Não foi possível carregar o estoque.')
     return
   }
+  carregando.value = false
   estoque.value = est.count ?? 0
   empresas.value = emp.data as ResumoEmpresa[]
   const nomes = new Map((ent.data ?? []).map((e) => [e.id, e.nome]))
@@ -99,10 +99,10 @@ async function verPacotes(e: ComEntregador) {
   <div class="space-y-6">
     <!-- Painel: o que tem no galpão e o que está na rua -->
     <div class="grid grid-cols-2 gap-3">
-      <div class="cartao">
+      <RouterLink :to="{ name: 'admin-pacotes' }" class="cartao active:bg-painel">
         <p class="rotulo">No estoque</p>
         <p class="numero mt-1 text-5xl text-laranja">{{ carregando ? '–' : estoque }}</p>
-      </div>
+      </RouterLink>
       <div class="cartao">
         <p class="rotulo">Em rota hoje</p>
         <p class="numero mt-1 text-5xl text-azul">{{ carregando ? '–' : emRota }}</p>
@@ -121,6 +121,8 @@ async function verPacotes(e: ComEntregador) {
         {{ ESTILO_OPERACAO[op].rotulo }}
       </RouterLink>
     </div>
+
+    <RouterLink :to="{ name: 'admin-pacotes' }" class="botao-secundario w-full"><Icone nome="busca" :tamanho="22" /> Procurar pacote</RouterLink>
 
     <section v-if="hojeEntregadores.length">
       <h2 class="rotulo mb-2">Com os entregadores hoje</h2>

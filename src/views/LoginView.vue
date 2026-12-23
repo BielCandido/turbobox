@@ -11,6 +11,7 @@ const senha = ref('')
 const mostrarSenha = ref(false)
 const enviando = ref(false)
 const erro = ref('')
+const recarregar = () => window.location.reload()
 
 async function entrar() {
   erro.value = ''
@@ -37,6 +38,11 @@ async function entrar() {
       <img src="/logo.svg" alt="" class="mb-4 h-14 w-14" />
       <h1 class="font-display text-5xl font-bold uppercase leading-none tracking-wide">TurboBox</h1>
       <p class="mt-2 text-suave">Controle de pacotes e entregas</p>
+    </div>
+
+    <div v-if="auth.semConexao" class="mb-6 rounded-md border-l-4 border-vermelho bg-vermelho/10 px-3 py-2">
+      <p>Sem internet para confirmar o seu login. Você não precisa digitar tudo de novo.</p>
+      <button type="button" class="botao-texto" @click="recarregar">Tentar de novo</button>
     </div>
 
     <form class="space-y-4" @submit.prevent="entrar">

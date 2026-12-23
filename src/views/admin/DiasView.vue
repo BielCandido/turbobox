@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import Icone from '@/components/Icone.vue'
+import JanelaModal from '@/components/JanelaModal.vue'
+import { codigosDoLote } from '@/lib/consulta'
 import { desfazerLote, fecharDia, inicioQuinzena, nomeQuinzena } from '@/lib/financeiro'
 import { ESTILO_OPERACAO, diaSemana, hoje, type TipoOperacao } from '@/lib/pacotes'
 import { supabase } from '@/lib/supabase'
@@ -95,6 +97,25 @@ async function alternarDia(data: string) {
   }
 }
 
+// ---- Códigos de um lançamento (para conferir antes de desfazer) ----
+const janela = ref(false)
+const loteAberto = ref<Lote | null>(null)
+const codigos = ref<string[] | null>(null)
+
+async function verCodigos(l: Lote) {
+  loteAberto.value = l
+  codigos.value = null
+  janela.value = true
+  try {
+    const r = await codigosDoLote(l.tipo, l.id)
+    if (loteAberto.value?.id === l.id) codigos.value = r
+  } catch (e) {
+    if (loteAberto.value?.id !== l.id) return
+    janela.value = false
+    avisos.erro((e as Error).message)
+  }
+}
+
 async function desfazer(l: Lote) {
   const alvo = l.empresas?.nome ?? l.entregadores?.nome ?? ''
   const ok = await avisos.confirmar({
@@ -106,6 +127,7 @@ async function desfazer(l: Lote) {
   if (!ok) return
   try {
     await desfazerLote(l.id)
+    janela.value = false
     avisos.sucesso('Lançamento desfeito.')
     await carregar()
   } catch (e) {
@@ -140,13 +162,13 @@ async function desfazer(l: Lote) {
         <div v-if="aberto === d.data" class="space-y-3 border-t border-white/[0.06] p-3">
           <ul v-if="d.lotes.length" class="space-y-1.5">
             <li v-for="l in d.lotes" :key="l.id" class="flex items-center justify-between gap-2 rounded-md bg-painel py-2 pl-3 pr-1" :class="ESTILO_OPERACAO[l.tipo].marca">
-              <div class="min-w-0">
+              <button class="min-h-11 min-w-0 flex-1 text-left" :aria-label="`Ver os códigos: ${ROTULO[l.tipo]} das ${hora(l.criado_em)}`" @click="verCodigos(l)">
                 <p class="truncate">
                   <span class="font-semibold">{{ ROTULO[l.tipo] }}</span>
                   <span class="text-suave"> · {{ l.empresas?.nome ?? l.entregadores?.nome }}</span>
                 </p>
-                <p class="text-xs tabular-nums text-suave">{{ hora(l.criado_em) }}<span v-if="l.observacao"> · {{ l.observacao }}</span></p>
-              </div>
+                <p class="text-xs tabular-nums text-suave">{{ hora(l.criado_em) }}<span v-if="l.observacao"> · {{ l.observacao }}</span> · <span class="underline underline-offset-2">ver códigos</span></p>
+              </button>
               <div class="flex items-center gap-1">
                 <span class="numero px-2 text-2xl">{{ l.quantidade }}</span>
                 <button v-if="!fechados.has(d.data)" class="botao-texto !text-vermelho" @click="desfazer(l)">Desfazer</button>
@@ -161,5 +183,19 @@ async function desfazer(l: Lote) {
     </section>
 
     <p class="text-sm text-suave">Mostra os últimos {{ DIAS_ATRAS }} dias. Para ver os valores de cada quinzena, use o Financeiro.</p>
+
+    <JanelaModal v-model="janela" :titulo="loteAberto ? ROTULO[loteAberto.tipo] : ''">
+      <template v-if="loteAberto">
+        <p class="-mt-2 mb-3 text-suave">
+          {{ loteAberto.empresas?.nome ?? loteAberto.entregadores?.nome }} · {{ diaSemana(loteAberto.data) }}, {{ hora(loteAberto.criado_em) }} ·
+          <b class="text-texto">{{ loteAberto.quantidade }}</b> pacote{{ loteAberto.quantidade === 1 ? '' : 's' }}
+        </p>
+        <p v-if="!codigos" class="py-3 text-center text-suave">Carregando…</p>
+        <ul v-else class="divide-y divide-white/[0.06] rounded-md bg-painel">
+          <li v-for="c in codigos" :key="c" class="break-all px-3 py-2.5 font-mono tracking-wide">{{ c }}</li>
+        </ul>
+        <button v-if="!fechados.has(loteAberto.data)" class="botao-perigo mt-4 w-full" @click="desfazer(loteAberto)">Desfazer lançamento</button>
+      </template>
+    </JanelaModal>
   </div>
 </template>

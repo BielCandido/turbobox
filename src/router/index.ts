@@ -21,6 +21,7 @@ const router = createRouter({
       children: [
         { path: '', name: 'admin-inicio', component: () => import('@/views/admin/InicioView.vue'), meta: { titulo: 'Início' } },
         { path: 'estoque', name: 'admin-estoque', component: () => import('@/views/admin/EstoqueView.vue'), meta: { titulo: 'Estoque' } },
+        { path: 'estoque/pacotes', name: 'admin-pacotes', component: () => import('@/views/admin/PacotesView.vue'), meta: { titulo: 'Pacotes' } },
         {
           path: 'estoque/:tipo(entrada|saida|retorno|devolucao)',
           name: 'admin-operacao',

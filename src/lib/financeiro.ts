@@ -47,6 +47,12 @@ export function fimQuinzena(inicio: string) {
   return `${inicio.slice(0, 8)}${ultimo}`
 }
 
+export function quinzenaAnterior(inicio: string) {
+  const [a, m, d] = inicio.split('-').map(Number)
+  if (d === 16) return `${inicio.slice(0, 8)}01`
+  return m === 1 ? `${a! - 1}-12-16` : `${a}-${String(m! - 1).padStart(2, '0')}-16`
+}
+
 export function nomeQuinzena(inicio: string) {
   const [a, m, d] = inicio.split('-').map(Number)
   return `${d === 1 ? '1ª' : '2ª'} quinzena de ${MESES[m! - 1]}/${a}`
@@ -74,6 +80,26 @@ export async function resumoQuinzena(inicio: string) {
   const { data, error } = await supabase.rpc('resumo_quinzena', { p_periodo_inicio: inicio })
   if (error) throw erro(error, 'Não foi possível carregar o financeiro.')
   return ((data ?? []) as LinhaResumo[]).map((l) => num(l, ['entregues', 'total', 'baixado', 'pendente']))
+}
+
+export interface QuinzenaAberta {
+  inicio: string
+  receber: number
+  pagar: number
+}
+
+export const QUINZENAS_CONFERIDAS = 6
+
+/** Quinzenas já encerradas (as últimas 6) que ainda têm valor a receber ou a pagar */
+export async function quinzenasEmAberto(): Promise<QuinzenaAberta[]> {
+  const inicios: string[] = []
+  for (let q = quinzenaAtual(); inicios.length < QUINZENAS_CONFERIDAS; ) inicios.push((q = quinzenaAnterior(q)))
+  const resumos = await Promise.all(inicios.map(resumoQuinzena))
+  const falta = (ls: LinhaResumo[], tipo: TipoRef) =>
+    ls.reduce((t, l) => t + (l.tipo === tipo && l.pendente > 0.004 ? l.pendente : 0), 0)
+  return inicios
+    .map((inicio, i) => ({ inicio, receber: falta(resumos[i]!, 'empresa'), pagar: falta(resumos[i]!, 'entregador') }))
+    .filter((q) => q.receber > 0 || q.pagar > 0)
 }
 
 export async function relatorioQuinzena(tipo: TipoRef, id: number, inicio: string) {

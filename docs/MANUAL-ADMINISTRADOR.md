@@ -39,9 +39,16 @@ ao abrir a mesma operação de novo, ela volta.
 
 Pacote que saiu com o entregador e não voltou conta como **entregue**.
 
+## Procurar um pacote
+
+Em **Início → Procurar pacote**, bipe ou digite o código (pode ser só um pedaço). Aparece onde o
+pacote está e por onde passou: quando entrou, com quem saiu, se voltou. Na mesma tela fica a lista
+do que está no **estoque**, começando pelo mais antigo. Em vermelho, o que está parado há 3 dias
+ou mais.
+
 ## Errou um lançamento?
 
-Em **Dias**, toque no dia, ache o lançamento e toque em **Desfazer**. Os pacotes voltam para
+Em **Dias**, toque no dia, ache o lançamento (toque nele para ver os códigos) e toque em **Desfazer**. Os pacotes voltam para
 onde estavam. Só dá para desfazer em dia que não está fechado.
 
 ## Fechar o dia
@@ -55,7 +62,10 @@ O pagamento é por **quinzena** (dia 1 ao 15 e dia 16 ao fim do mês). Use as se
 para trocar de quinzena.
 
 - **A receber das empresas** e **A pagar aos entregadores**, com o total de cada um.
+- **Em aberto de quinzenas anteriores**: aparece quando ficou algo sem receber ou sem pagar
+  nas últimas 6 quinzenas. Toque para abrir.
 - Toque num nome para ver o detalhe dia a dia e:
+  - copiar a **chave PIX** do entregador;
   - marcar como **recebido / pago**: o valor que falta já vem preenchido (troque se foi
     parcial), confira a data e toque no botão verde de "certo";
   - **Enviar relatório no WhatsApp** ou **Copiar** o texto;

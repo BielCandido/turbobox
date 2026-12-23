@@ -9,7 +9,7 @@ valores a receber das empresas e a pagar aos entregadores, com fechamento por di
 - **Vue 3 + TypeScript** (Vite), Tailwind CSS, Pinia, Vue Router
 - **Supabase**: banco Postgres, login, tempo real e Edge Functions
 - **PWA**: instalável na tela inicial do Android, iPhone e computador
-- Hospedagem prevista: **Cloudflare Pages** (gratuito)
+- Hospedagem: **Cloudflare Pages** (gratuito), em <https://turbobox.pages.dev>
 
 ## Rodando localmente
 
@@ -56,4 +56,4 @@ docs/          especificação e decisões do projeto
 - [x] Etapa 2 — Operação: bipagem de entrada, saída, retorno, devolução; estoque
 - [x] Etapa 3 — Financeiro: cálculos, baixas, relatórios, fechamentos
 - [ ] Etapa 4 — Acabamento: publicação, planilhas, backup, manuais, testes com entregadores
-      (código e documentos prontos; falta publicar e testar nos celulares)
+      (publicado e com backup diário; falta testar nos celulares)

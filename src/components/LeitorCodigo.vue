@@ -46,7 +46,6 @@ onMounted(() => {
   window.addEventListener('keydown', aoTeclar)
   document.addEventListener('visibilitychange', aoMudarVisibilidade)
 })
-defineExpose({ focar })
 
 // ---- Câmera ----
 const cameraAberta = ref(false)
@@ -140,6 +139,7 @@ function parar() {
 }
 
 function fecharCamera() {
+  if (!cameraAberta.value) return
   parar()
   cameraAberta.value = false
   focar()
@@ -161,6 +161,8 @@ function aoMudarVisibilidade() {
   if (document.hidden) parar()
   else iniciar()
 }
+
+defineExpose({ focar, fecharCamera })
 
 onBeforeUnmount(() => {
   parar()

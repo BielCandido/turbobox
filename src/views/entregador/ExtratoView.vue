@@ -29,8 +29,8 @@ async function carregar() {
     supabase.from('saidas').select('codigo, retornado_em').eq('data', hoje()).order('codigo'),
     supabase.from('baixas').select('valor'),
   ])
-  carregando.value = false
   if (res.error || hj.error || bx.error) return avisos.erro('Não foi possível carregar o extrato.')
+  carregando.value = false
   dias.value = (res.data ?? []).map((d) => ({ ...d, valor: Number(d.valor) }))
   pacotesHoje.value = (hj.data ?? []).map((s) => ({ codigo: s.codigo, retornado: !!s.retornado_em }))
   pago.value = (bx.data ?? []).reduce((t, b) => t + Number(b.valor), 0)
@@ -70,18 +70,18 @@ const verPacotes = ref(false)
       <dl class="grid grid-cols-3 divide-x divide-white/[0.06] rounded-md border border-white/[0.06] bg-cartao py-4">
         <div class="px-3">
           <dt class="text-[11px] uppercase tracking-wider text-suave">Ganhei</dt>
-          <dd class="numero mt-1 text-xl">{{ formatarMoeda(totais.ganho) }}</dd>
+          <dd class="numero mt-1 text-xl">{{ carregando ? '–' : formatarMoeda(totais.ganho) }}</dd>
         </div>
         <div class="px-3">
           <dt class="text-[11px] uppercase tracking-wider text-suave">Já recebi</dt>
-          <dd class="numero mt-1 text-xl text-verde">{{ formatarMoeda(pago) }}</dd>
+          <dd class="numero mt-1 text-xl text-verde">{{ carregando ? '–' : formatarMoeda(pago) }}</dd>
         </div>
         <div class="px-3">
           <dt class="text-[11px] uppercase tracking-wider text-suave">A receber</dt>
-          <dd class="numero mt-1 text-xl text-laranja">{{ formatarMoeda(totais.ganho - pago) }}</dd>
+          <dd class="numero mt-1 text-xl text-laranja">{{ carregando ? '–' : formatarMoeda(totais.ganho - pago) }}</dd>
         </div>
       </dl>
-      <p class="mt-2 text-sm text-suave">{{ totais.entregues }} pacote{{ totais.entregues === 1 ? '' : 's' }} entregue{{ totais.entregues === 1 ? '' : 's' }} no total.</p>
+      <p v-if="!carregando" class="mt-2 text-sm text-suave">{{ totais.entregues }} pacote{{ totais.entregues === 1 ? '' : 's' }} entregue{{ totais.entregues === 1 ? '' : 's' }} no total.</p>
     </section>
 
     <section>

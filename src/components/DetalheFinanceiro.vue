@@ -34,20 +34,24 @@ const sit = computed(() => situacao(props.linha, props.linha.tipo))
 const linhas = ref<LinhaRelatorio[]>([])
 const baixas = ref<Baixa[]>([])
 const telefone = ref<string | null>(null)
+const pix = ref<string | null>(null)
 const carregando = ref(true)
 
 async function carregar() {
   carregando.value = true
   try {
-    const tabela = ehEmpresa.value ? 'empresas' : 'entregadores'
     const [r, b, t] = await Promise.all([
       relatorioQuinzena(props.linha.tipo, props.linha.referencia_id, props.inicio),
       listarBaixas(props.linha.tipo, props.linha.referencia_id, props.inicio),
-      supabase.from(tabela).select('telefone').eq('id', props.linha.referencia_id).maybeSingle(),
+      ehEmpresa.value
+        ? supabase.from('empresas').select('telefone').eq('id', props.linha.referencia_id).maybeSingle()
+        : supabase.from('entregadores').select('telefone, pix').eq('id', props.linha.referencia_id).maybeSingle(),
     ])
     linhas.value = r
     baixas.value = b
-    telefone.value = (t.data as { telefone: string | null } | null)?.telefone ?? null
+    const cadastro = t.data as { telefone: string | null; pix?: string | null } | null
+    telefone.value = cadastro?.telefone ?? null
+    pix.value = cadastro?.pix ?? null
   } catch (e) {
     avisos.erro((e as Error).message)
   } finally {
@@ -129,6 +133,15 @@ const texto = computed(() =>
   }),
 )
 
+async function copiarPix() {
+  try {
+    await navigator.clipboard.writeText(pix.value ?? '')
+    avisos.sucesso('Chave PIX copiada. É só colar no app do banco.')
+  } catch {
+    avisos.erro('Não foi possível copiar. Segure o dedo na chave para copiar.')
+  }
+}
+
 async function copiar() {
   try {
     await navigator.clipboard.writeText(texto.value)
@@ -195,6 +208,14 @@ async function copiar() {
 
     <!-- Baixas -->
     <section class="space-y-2">
+      <template v-if="!ehEmpresa && !carregando">
+        <h3 class="rotulo">Chave PIX</h3>
+        <div v-if="pix" class="!mb-4 flex items-center justify-between gap-2 rounded-md bg-painel py-1 pl-3 pr-1">
+          <span class="min-w-0 select-all break-all font-mono">{{ pix }}</span>
+          <button class="botao-texto min-h-12 shrink-0 !px-3" @click="copiarPix">Copiar</button>
+        </div>
+        <p v-else class="!mb-4 text-sm text-suave">Sem chave cadastrada. Ele pode preencher no Perfil, ou você em Cadastros.</p>
+      </template>
       <h3 class="rotulo">Marcar como {{ feito }}</h3>
       <ul v-if="baixas.length" class="divide-y divide-white/[0.06] rounded-md bg-painel">
         <li v-for="b in baixas" :key="b.id" class="flex items-center justify-between py-1 pl-3 pr-1">
