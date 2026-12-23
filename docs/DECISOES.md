@@ -57,6 +57,21 @@ Cuidados do plano gratuito:
   volta ao abrir a operação de novo, com os códigos conferidos outra vez. Ela é apagada ao
   confirmar, ao limpar ou ao sair escolhendo "Sair e descartar".
 
+### Leitura pela câmera (23/12/2026)
+
+- Motor trocado de `@zxing/library` para `zxing-wasm`. O antigo **inventava códigos** sem haver
+  nenhum na frente: o formato RSS-14 junta pedaços de imagens diferentes até formar um número
+  válido. Em 200 cenas simuladas sem código, inventou em 28; o novo, em nenhuma. O novo também
+  lê etiqueta na vertical, que o antigo não lia.
+- **Formatos aceitos**: Code 128, Code 39, EAN-13, UPC-A e QR Code. Se alguma etiqueta não for
+  lida, conferir o formato dela e incluir em `src/lib/leitorCamera.ts`.
+- Só a área da **mira** é lida, e o código de barras precisa aparecer igual em 2 quadros
+  (3 no Code 39, que não tem dígito de conferência).
+- Código parado na frente da câmera conta uma vez só. Para ler de novo, tem que sair da mira.
+- Na entrada, link de site e código com mais de 100 caracteres são recusados.
+- **A confirmar com as etiquetas reais**: se a etiqueta tiver código de barras e QR Code com
+  conteúdos diferentes, o mesmo pacote pode entrar duas vezes.
+
 ## Financeiro e fechamentos (01/12/2026)
 
 - **A receber da empresa** = pacotes dela entregues no período × valor da empresa

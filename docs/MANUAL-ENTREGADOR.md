@@ -24,7 +24,7 @@ Cada pacote que saiu com você e **não voltou** conta como entregue.
 Voltou com pacote? Registre no mesmo dia:
 
 1. Toque em **Retorno** (embaixo).
-2. Bipe os pacotes que voltaram, pela **câmera** (botão ao lado do campo) ou digitando o
+2. Bipe os pacotes que voltaram, pela **câmera** (botão **Ler com a câmera**) ou digitando o
    código e apertando Enter.
 3. Verde está certo. Vermelho tem problema: o motivo aparece embaixo do código.
 4. Aperte **Confirmar retorno**.

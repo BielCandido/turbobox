@@ -31,7 +31,7 @@ export default defineConfig({
       },
       workbox: {
         // Só guarda os arquivos do app. Dados do Supabase sempre vêm da rede.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,wasm}'],
         navigateFallback: '/index.html',
       },
     }),

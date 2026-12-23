@@ -17,6 +17,7 @@ const ICONES = {
   whatsapp: 'M3 21l1.6-4.8A8.5 8.5 0 1 1 8 19.5zM9 9.5c.5 2 2.5 4 4.5 4.5l1.2-1.2 2 1-.4 1.6c-3.5.3-7.6-3.8-7.3-7.3l1.6-.4 1 2z',
   copiar: 'M9 9h11v11H9zM5 15H4V4h11v1',
   sair: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
+  lanterna: 'M7 3h10v4l-2 3v11H9V10L7 7zM7 7h10M12 13v2',
   planilha: 'M4 4h16v16H4zM4 10h16M4 15h16M10 4v16',
 } as const
 

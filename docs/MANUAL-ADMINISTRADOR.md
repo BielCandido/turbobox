@@ -20,7 +20,7 @@ e quanto cada entregador tem a receber.
 Cada bipagem funciona igual: escolha a empresa ou o entregador, bipe os pacotes e aperte o
 botão laranja embaixo (ele mostra quantos pacotes vão ser registrados).
 
-Para bipar: use o **leitor** (Bluetooth ou USB), a **câmera** (botão ao lado do campo) ou
+Para bipar: use o **leitor** (Bluetooth ou USB), a **câmera** (botão **Ler com a câmera**) ou
 **digite** o código e aperte Enter.
 
 - **Verde**: o pacote está certo.

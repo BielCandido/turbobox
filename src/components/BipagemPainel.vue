@@ -5,7 +5,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import Icone from '@/components/Icone.vue'
-import LeitorCodigo from '@/components/LeitorCodigo.vue'
+import LeitorCodigo, { type UltimaLeitura } from '@/components/LeitorCodigo.vue'
 import {
   ESTILO_OPERACAO,
   NOMES_OPERACAO,
@@ -76,6 +76,7 @@ function problema(item: Item) {
   if (item.consultando) return null
   if (item.erroConsulta) return 'não foi possível conferir (será conferido ao confirmar)'
   return problemaDoCodigo(props.tipo, item.situacao, {
+    codigo: item.codigo,
     empresaId: empresaId.value,
     entregadorId: entregadorId.value,
     souEntregador: props.souEntregador,
@@ -84,12 +85,31 @@ function problema(item: Item) {
 
 const comProblema = computed(() => itens.value.filter((i) => problema(i) && !i.erroConsulta))
 
+// Resultado do último bipe, mostrado junto da imagem da câmera
+const avisoRepetido = ref('')
+const ultimoCodigo = ref('')
+const ultima = computed<UltimaLeitura | null>(() => {
+  const codigo = ultimoCodigo.value
+  const item = itens.value.find((i) => i.codigo === codigo)
+  if (!item) return null
+  if (avisoRepetido.value === codigo) return { codigo, estado: 'problema', texto: 'já estava na lista' }
+  if (item.consultando) return { codigo, estado: 'conferindo', texto: 'conferindo…' }
+  if (item.erroConsulta) return { codigo, estado: 'conferindo', texto: 'na lista, será conferido ao confirmar' }
+  const p = problema(item)
+  return p ? { codigo, estado: 'problema', texto: p } : { codigo, estado: 'ok', texto: 'na lista' }
+})
+
 async function bipar(codigo: string) {
+  ultimoCodigo.value = codigo
+  avisoRepetido.value = ''
   if (itens.value.some((i) => i.codigo === codigo)) {
+    avisoRepetido.value = codigo
     sinalLeitura(false)
     avisos.erro(`${codigo} já foi bipado nesta lista.`)
     return
   }
+  // O bipe sai na hora, sem esperar a internet. Se houver problema, o som de erro vem depois.
+  sinalLeitura(true)
   const item: Item = { codigo, consultando: true }
   itens.value.unshift(item)
   const reativo = itens.value[0]!
@@ -100,7 +120,7 @@ async function bipar(codigo: string) {
     reativo.erroConsulta = true
   }
   reativo.consultando = false
-  sinalLeitura(!problema(reativo))
+  if (problema(reativo) && !reativo.erroConsulta) sinalLeitura(false)
 }
 
 function remover(codigo: string) {
@@ -277,7 +297,7 @@ onBeforeRouteLeave(async () => {
       </p>
     </div>
 
-    <LeitorCodigo ref="leitor" :desativado="salvando" @lido="bipar" />
+    <LeitorCodigo ref="leitor" :desativado="salvando" :ultima="ultima" :total="itens.length" @lido="bipar" />
 
     <div class="flex items-end justify-between gap-3">
       <div>

@@ -102,10 +102,14 @@ export async function registrarOperacao(d: DadosOperacao) {
 export function problemaDoCodigo(
   tipo: TipoOperacao,
   s: SituacaoCodigo | undefined,
-  ctx: { empresaId?: number | null; entregadorId?: number | null; souEntregador?: boolean },
+  ctx: { codigo: string; empresaId?: number | null; entregadorId?: number | null; souEntregador?: boolean },
 ): string | null {
   switch (tipo) {
     case 'entrada':
+      // Na entrada qualquer código novo é aceito; barra o que com certeza não é de pacote
+      // (QR de site na embalagem) e o que passa do limite do banco.
+      if (/^https?:\/\//i.test(ctx.codigo)) return 'é um link, não um código de pacote'
+      if (ctx.codigo.length > 100) return 'código longo demais, bipe outro código da etiqueta'
       if (s?.situacao === 'estoque') return 'já está no estoque'
       if (s?.situacao === 'com_entregador') return `já está com ${s.entregador ?? 'entregador'}`
       return null
@@ -130,9 +134,21 @@ export function problemaDoCodigo(
 
 /** Bipe curto e vibração, para confirmar a leitura sem olhar a tela. */
 let audio: AudioContext | null = null
-export function sinalLeitura(ok: boolean) {
+
+/** O iPhone só libera o som depois de um toque: chame ao tocar num botão. */
+export function prepararSom() {
   try {
     audio ??= new AudioContext()
+    if (audio.state !== 'running') audio.resume().catch(() => {})
+  } catch {
+    /* sem som, tudo bem */
+  }
+}
+
+export function sinalLeitura(ok: boolean) {
+  try {
+    prepararSom()
+    if (!audio) return vibrar(ok)
     const osc = audio.createOscillator()
     const vol = audio.createGain()
     osc.frequency.value = ok ? 1200 : 300
@@ -143,5 +159,9 @@ export function sinalLeitura(ok: boolean) {
   } catch {
     /* sem som, tudo bem */
   }
+  vibrar(ok)
+}
+
+function vibrar(ok: boolean) {
   navigator.vibrate?.(ok ? 40 : [80, 60, 80])
 }
