@@ -85,7 +85,7 @@ async function criar(admin: Admin, c: Record<string, unknown>, criadoPor: string
   if (!/^[a-z0-9._-]{3,30}$/.test(login)) {
     return erro('Login deve ter de 3 a 30 caracteres: letras sem acento, números, ponto, traço ou sublinhado.')
   }
-  if (senha.length < 6) return erro('A senha precisa ter pelo menos 6 caracteres.')
+  if (senha.length < 8) return erro('A senha precisa ter pelo menos 8 caracteres.')
   if (!Number.isFinite(valor) || valor < 0) return erro('Valor por pacote inválido.')
 
   const { data: existente } = await admin.from('perfis').select('id').eq('login', login).maybeSingle()
@@ -140,7 +140,7 @@ async function buscarUsuarioDoEntregador(admin: Admin, entregadorId: unknown) {
 
 async function redefinirSenha(admin: Admin, c: Record<string, unknown>) {
   const senha = String(c.senha ?? '')
-  if (senha.length < 6) return erro('A senha precisa ter pelo menos 6 caracteres.')
+  if (senha.length < 8) return erro('A senha precisa ter pelo menos 8 caracteres.')
 
   const usuarioId = await buscarUsuarioDoEntregador(admin, c.entregador_id)
   if (!usuarioId) return erro('Entregador não encontrado.', 404)

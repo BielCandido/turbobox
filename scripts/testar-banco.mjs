@@ -149,6 +149,7 @@ r = await como(ADM, `select * from relatorio_quinzena('empresa', 3, '2026-11-01'
 
 // Fechamento do dia
 r = await como(ADM, `select fechar_dia('2026-11-03')`); ok(!r.erro, 'fecha o dia 03/11')
+r = await como(W, `select exigir_periodo_aberto(array['2026-11-03']::date[], array[3]::bigint[], array[2]::bigint[])`); ok(/permission denied/.test(r.erro), 'entregador não consulta períodos fechados ' + (r.erro ?? ''))
 await db.exec(`insert into empresas (nome, valor_por_pacote) values ('D', 1.00)`)
 r = await como(ADM, `select registrar_entrada(4, '2026-11-03', $1)`, [['D1']]); ok(/dia 03\/11 está fechado/.test(r.erro), 'dia fechado recusa entrada nova ' + (r.erro ?? ''))
 r = await como(ADM, `select desfazer_lote($1)`, [loteRetornoZ]); ok(/está fechado/.test(r.erro), 'dia fechado impede desfazer retorno daquele dia')

@@ -65,7 +65,8 @@ para trocar de quinzena.
 - **Em aberto de quinzenas anteriores**: aparece quando ficou algo sem receber ou sem pagar
   nas últimas 6 quinzenas. Toque para abrir.
 - Toque num nome para ver o detalhe dia a dia e:
-  - copiar a **chave PIX** do entregador;
+  - copiar a **chave PIX** do entregador (se ele mudou os dados há menos de 15 dias, aparece
+    um aviso: confirme a chave com ele antes de pagar);
   - marcar como **recebido / pago**: o valor que falta já vem preenchido (troque se foi
     parcial), confira a data e toque no botão verde de "certo";
   - **Enviar relatório no WhatsApp** ou **Copiar** o texto;

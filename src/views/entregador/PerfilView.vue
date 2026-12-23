@@ -39,7 +39,7 @@ async function salvarDados() {
 }
 
 async function trocarSenha() {
-  if (novaSenha.value.length < 6) return avisos.erro('A senha precisa ter pelo menos 6 caracteres.')
+  if (novaSenha.value.length < 8) return avisos.erro('A senha precisa ter pelo menos 8 caracteres.')
   if (novaSenha.value !== confirmarSenha.value) return avisos.erro('As senhas não conferem.')
   salvandoSenha.value = true
   const { error } = await supabase.auth.updateUser({ password: novaSenha.value })

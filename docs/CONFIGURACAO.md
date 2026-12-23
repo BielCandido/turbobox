@@ -27,6 +27,7 @@ Passo a passo para ligar o app a um projeto Supabase gratuito.
    uma query de cada vez:
    - `20261201000001_pacotes.sql`: pacotes, bipagem, entradas, saídas, retornos e devoluções.
    - `20261202000001_financeiro.sql`: recebido/pago, quinzenas, fechamento do dia e desfazer lançamento.
+   - `20261223000001_seguranca.sql`: fecha uma consulta interna para os entregadores (este pode rodar de novo sem erro).
 
 Cada arquivo só pode ser rodado **uma vez**. Se rodar de novo, aparece um erro dizendo que
 a tabela já existe; nesse caso nada foi alterado e pode seguir.
@@ -89,6 +90,10 @@ join auth.users u on u.id = p.id;
 > Entregadores são diferentes: eles são criados pelo próprio app (tela Cadastros) e entram
 > digitando só o login curto (ex.: `joao`). O app completa com `@turbobox.app` por trás.
 > Esse domínio também é fictício: nenhum e-mail é enviado para ele.
+
+> **Atenção:** não configure um servidor de e-mail próprio (Custom SMTP) no Supabase enquanto
+> esses endereços forem fictícios. Quem registrasse o domínio ou criasse a caixa poderia receber
+> a recuperação de senha e entrar no app. Antes, troque para e-mails e domínio de verdade.
 
 ### Trocar o e-mail do administrador
 

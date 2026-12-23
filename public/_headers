@@ -9,6 +9,9 @@
 /manifest.webmanifest
   Cache-Control: no-cache
 
+# Content-Security-Policy: o app só roda código próprio e só conversa com o Supabase.
+# Se o projeto do Supabase mudar, troque o endereço em connect-src.
+
 # Arquivos com nome versionado (mudam de nome a cada versão): podem ficar no cache para sempre.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
@@ -17,4 +20,5 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https://eeyzptkmxdtkswuogsmp.supabase.co wss://eeyzptkmxdtkswuogsmp.supabase.co; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   Permissions-Policy: camera=(self), microphone=(), geolocation=()

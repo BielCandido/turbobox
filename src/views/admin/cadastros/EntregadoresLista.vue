@@ -83,7 +83,7 @@ async function salvar() {
       await supabase.from('perfis').update({ nome }).eq('id', editando.value.usuario_id)
       avisos.sucesso('Entregador atualizado.')
     } else {
-      if (form.senha.length < 6) throw new Error('A senha inicial precisa ter pelo menos 6 caracteres.')
+      if (form.senha.length < 8) throw new Error('A senha inicial precisa ter pelo menos 8 caracteres.')
       await gerenciarEntregador({
         acao: 'criar',
         nome: form.nome,
@@ -110,7 +110,7 @@ const novaSenha = ref('')
 
 async function redefinirSenha() {
   if (!editando.value) return
-  if (novaSenha.value.length < 6) return avisos.erro('A senha precisa ter pelo menos 6 caracteres.')
+  if (novaSenha.value.length < 8) return avisos.erro('A senha precisa ter pelo menos 8 caracteres.')
   salvando.value = true
   try {
     await gerenciarEntregador({ acao: 'redefinir_senha', entregador_id: editando.value.id, senha: novaSenha.value })
@@ -198,7 +198,7 @@ async function alternarAtivo() {
         <div v-if="!editando">
           <label class="rotulo" for="ent-senha">Senha inicial *</label>
           <input id="ent-senha" v-model="form.senha" class="campo" type="text" autocomplete="off" />
-          <p class="mt-1 text-xs text-suave">Mínimo 6 caracteres. O entregador pode trocar depois no Perfil.</p>
+          <p class="mt-1 text-xs text-suave">Mínimo 8 caracteres. O entregador pode trocar depois no Perfil.</p>
         </div>
         <div>
           <label class="rotulo" for="ent-valor">Valor que o entregador recebe por pacote (R$) *</label>

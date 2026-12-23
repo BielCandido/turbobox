@@ -35,6 +35,9 @@ const linhas = ref<LinhaRelatorio[]>([])
 const baixas = ref<Baixa[]>([])
 const telefone = ref<string | null>(null)
 const pix = ref<string | null>(null)
+/** Dia em que o próprio entregador mexeu nos dados, se foi há pouco (proteção contra troca de PIX) */
+const pixMudouEm = ref<string | null>(null)
+const DIAS_ALERTA_PIX = 15
 const carregando = ref(true)
 
 async function carregar() {
@@ -45,13 +48,24 @@ async function carregar() {
       listarBaixas(props.linha.tipo, props.linha.referencia_id, props.inicio),
       ehEmpresa.value
         ? supabase.from('empresas').select('telefone').eq('id', props.linha.referencia_id).maybeSingle()
-        : supabase.from('entregadores').select('telefone, pix').eq('id', props.linha.referencia_id).maybeSingle(),
+        : supabase.from('entregadores').select('telefone, pix, usuario_id, atualizado_em, atualizado_por').eq('id', props.linha.referencia_id).maybeSingle(),
     ])
     linhas.value = r
     baixas.value = b
-    const cadastro = t.data as { telefone: string | null; pix?: string | null } | null
+    const cadastro = t.data as {
+      telefone: string | null
+      pix?: string | null
+      usuario_id?: string
+      atualizado_em?: string
+      atualizado_por?: string | null
+    } | null
     telefone.value = cadastro?.telefone ?? null
     pix.value = cadastro?.pix ?? null
+    const mudou = cadastro?.atualizado_em ? new Date(cadastro.atualizado_em) : null
+    pixMudouEm.value =
+      mudou && cadastro?.atualizado_por === cadastro?.usuario_id && Date.now() - mudou.getTime() < DIAS_ALERTA_PIX * 864e5
+        ? mudou.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })
+        : null
   } catch (e) {
     avisos.erro((e as Error).message)
   } finally {
@@ -214,7 +228,10 @@ async function copiar() {
           <span class="min-w-0 select-all break-all font-mono">{{ pix }}</span>
           <button class="botao-texto min-h-12 shrink-0 !px-3" @click="copiarPix">Copiar</button>
         </div>
-        <p v-else class="!mb-4 text-sm text-suave">Sem chave cadastrada. Ele pode preencher no Perfil, ou você em Cadastros.</p>
+        <p v-if="pix && pixMudouEm" class="!mb-4 rounded-md border-l-4 border-vermelho bg-vermelho/10 px-3 py-2 text-sm">
+          O entregador mudou os próprios dados em {{ pixMudouEm }}. Confirme a chave com ele antes de pagar.
+        </p>
+        <p v-if="!pix" class="!mb-4 text-sm text-suave">Sem chave cadastrada. Ele pode preencher no Perfil, ou você em Cadastros.</p>
       </template>
       <h3 class="rotulo">Marcar como {{ feito }}</h3>
       <ul v-if="baixas.length" class="divide-y divide-white/[0.06] rounded-md bg-painel">
